@@ -1,0 +1,31 @@
+import type { CatalogItem } from "../../types";
+
+export const gradientDescent: CatalogItem = {
+  id: "gd",
+  type: "article",
+  title: "The Shape of Gradient Descent",
+  topic: "Neural Networks",
+  color: "#FC6255",
+  motif: "graph",
+  duration: "9 min",
+  readTime: "9 min",
+  views: "128K",
+  date: "Apr 2025",
+  desc: "Training a model is really an exercise in geography: every setting of the weights is a single point on a vast, invisible landscape, and learning is the slow walk downhill toward the lowest valley you can find.",
+  formula: "\\(\\theta_{t+1} = \\theta_t - \\eta\\,\\nabla_{\\theta} J(\\theta_t)\\)",
+  body: [
+    { kind: "lead", text: "Training a model is really an exercise in geography. Every possible setting of the weights is a single point on a vast, invisible landscape, and the height of that landscape is the error the model makes. Learning is just the slow walk downhill." },
+    { kind: "h2", text: "A landscape you cannot see" },
+    { kind: "p", text: "The trouble is that this landscape lives in thousands or millions of dimensions, far more than we can ever picture at once. So we cheat. We draw it as a rolling surface in three dimensions and trust that the intuition survives the trip back up to higher dimensions." },
+    { kind: "p", text: "Each point on the surface is one configuration of the network. Move a little in any direction and the error rises or falls. Our only goal is to keep finding directions that take us lower." },
+    { kind: "figure", motif: "graph", color: "#FC6255", text: "A ball released on the loss surface rolls toward the nearest valley, tracing the very path that gradient descent would take, one step at a time." },
+    { kind: "h2", text: "Following the steepest slope" },
+    { kind: "p", text: "At any point there is one direction that climbs most steeply uphill. That direction is the gradient. To go down, we simply turn around and step the opposite way, again and again, until the ground beneath us is flat." },
+    { kind: "formula", tex: "\\(\\theta_{t+1} = \\theta_t - \\eta\\,\\nabla_{\\theta} J(\\theta_t)\\)", text: "In symbols, the next set of weights is just the current set, nudged a small step against the gradient." },
+    { kind: "p", text: "The size of that step is the learning rate. Too large and we bound straight across the valley and up the far wall. Too small and we inch along, taking an eternity to arrive. Most of the craft of training lives in choosing it well." },
+    { kind: "h2", text: "Why valleys are hard" },
+    { kind: "p", text: "Real surfaces are not single smooth bowls. They are riddled with shallow dips, long flat plateaus, and narrow ravines that send a naive walker bouncing from wall to wall. Momentum, adaptive rates, and a little randomness are the tools we use to keep moving when the ground turns treacherous." },
+    { kind: "p", text: "And yet the core idea never changes. Look around, find the way down, take a step, and repeat. Every trained model you have ever used is the result of that one humble loop, run a few million times." },
+  ],
+  chapters: [],
+};

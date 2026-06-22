@@ -1,0 +1,65 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #0b0c11; }
+#root { min-height: 100vh; }
+::selection { background: rgba(88, 196, 221, 0.32); }
+
+:root,
+[data-sx-theme="dark"] {
+  --bg: #0b0c11; --bg-2: #13151c; --bg-3: #191c25; --bg-elev: #161922;
+  --border: #272b37; --border-soft: #1d212b;
+  --text: #ecedf1; --text-dim: #a7aebd; --text-faint: #697082;
+  --shadow: 0 14px 48px rgba(0, 0, 0, 0.55); --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.45);
+  --on-accent: #0b0c11; --hair: rgba(255, 255, 255, 0.06); --hl: rgba(88, 196, 221, 0.3);
+  --reading: #d7dbe3; --hl-bg: rgba(88, 196, 221, 0.06);
+  --blue: #58c4dd; --teal: #5cd0b3; --yellow: #ffd86e; --red: #fc6255; --green: #83c167; --purple: #c77dff;
+}
+
+[data-sx-theme="light"] {
+  --bg: #f6f5f1; --bg-2: #ffffff; --bg-3: #eeede6; --bg-elev: #ffffff;
+  --border: #e3e1d9; --border-soft: #eceae3;
+  --text: #15171e; --text-dim: #565c68; --text-faint: #888e9c;
+  --shadow: 0 14px 40px rgba(20, 22, 30, 0.12); --shadow-sm: 0 6px 20px rgba(20, 22, 30, 0.08);
+  --on-accent: #ffffff; --hair: rgba(0, 0, 0, 0.06); --hl: rgba(14, 124, 158, 0.2);
+  --reading: #26292f; --hl-bg: rgba(14, 124, 158, 0.05);
+  --blue: #0e7c9e; --teal: #118468; --yellow: #a8761a; --red: #ce3722; --green: #3c8a2a; --purple: #8a3fc0;
+}
+
+@keyframes sx-spin { to { transform: rotate(360deg); } }
+@keyframes sx-draw { from { stroke-dashoffset: 560; } to { stroke-dashoffset: 0; } }
+@keyframes sx-trace { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes sx-pulse { 0% { transform: scale(1); opacity: 0.5; } 70% { transform: scale(1.85); opacity: 0; } 100% { opacity: 0; } }
+@keyframes sx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes sx-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes sx-eq { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@keyframes sx-shear { from { transform: matrix(1, 0, 0, 1, 0, 0); } to { transform: matrix(1, -0.32, 0.48, 1, 0, 0); } }
+@keyframes sx-vprog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Hover helpers ported from the design's style-hover attributes */
+.fc-navlink { color: var(--text-dim); transition: color 0.14s ease; }
+.fc-navlink:hover { color: var(--text); }
+.fc-iconbtn { color: var(--text-dim); transition: color 0.14s ease, border-color 0.14s ease; }
+.fc-iconbtn:hover { color: var(--text); border-color: var(--text-faint); }
+.fc-footlink { color: var(--text-dim); transition: color 0.14s ease; text-decoration: none; }
+.fc-footlink:hover { color: var(--text); }
+.fc-card { transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
+.fc-card:hover { transform: translateY(-4px); border-color: var(--text-faint); box-shadow: var(--shadow-sm); }
+.fc-topic { transition: border-color 0.14s ease; }
+.fc-brighten { transition: filter 0.12s ease; }
+.fc-brighten:hover { filter: brightness(1.08); }
+.fc-darken:hover { filter: brightness(0.92); }
+.fc-chapter { transition: background 0.12s ease; }
+.fc-chapter:hover { background: var(--bg-3); }
+.fc-softbtn { transition: color 0.14s ease, border-color 0.14s ease; }
+.fc-softbtn:hover { color: var(--text); border-color: var(--text-faint); }
+
+/* Read-along segment: reveal the play button on hover */
+.fc-seg { --gop: 0; }
+.fc-seg:hover { --gop: 1; }
+
+/* Presentation control hovers */
+.fc-glassbtn { transition: background 0.12s ease, border-color 0.12s ease; }
+.fc-glassbtn:hover { background: rgba(11, 12, 17, 0.85); }
+.fc-glassbtn-ring:hover { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+.fc-presdot { --tip: 0; }
+.fc-presdot:hover { --tip: 1; }
+.fc-outline:hover { border-color: rgba(255, 255, 255, 0.3) !important; }
