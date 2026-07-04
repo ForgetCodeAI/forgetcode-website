@@ -162,7 +162,7 @@ export default function Watch({
           {showMath && current.formula && (
             <div style={{ background: "var(--bg-2)", border: "1px solid var(--border)", borderRadius: 10, padding: "24px 26px", margin: "8px 0 32px" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, font: "600 11px/1 'JetBrains Mono'", letterSpacing: ".1em", textTransform: "uppercase", color: "var(--text-faint)", marginBottom: 16 }}>
-                <span style={{ width: 6, height: 6, borderRadius: 2, background: "var(--yellow)" }} />
+                <span style={{ width: 6, height: 6, borderRadius: 2, background: "var(--text-faint)" }} />
                 The key idea
               </span>
               <div data-math="true" style={{ fontSize: 22, color: "var(--text)", textAlign: "center", padding: "8px 0 14px", overflowX: "auto" }}>

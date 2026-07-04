@@ -33,7 +33,7 @@ export const CATALOG: CatalogItem[] = [
  * Ids the app wires to specific surfaces. Each must match an `id` above.
  * Change these to feature different explainers.
  */
-export const FEATURED_ID = "fourier"; // hero on the home page (excluded from the grid)
+export const FEATURED_ID = "lt"; // hero on the home page
 export const DEFAULT_WATCH_ID = "nn"; // shown when the Watch view opens with no selection
 export const DEFAULT_ARTICLE_ID = "gd"; // fallback for the Article view
 export const DEFAULT_PRESENTATION_ID = "lt"; // fallback for the Presentation view

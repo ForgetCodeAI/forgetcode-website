@@ -1,14 +1,12 @@
 import { useMemo, useState } from "react";
 import {
-  ACCENT_MAP,
   CATALOG,
-  TOPICS,
   FEATURED_ID,
   DEFAULT_WATCH_ID,
   DEFAULT_ARTICLE_ID,
   DEFAULT_PRESENTATION_ID,
 } from "./data";
-import type { Accent, CatalogItem, FilterKey, Theme, View } from "./types";
+import type { CatalogItem, Theme, View } from "./types";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
@@ -17,7 +15,6 @@ import Article from "./components/Article";
 import Presentation from "./components/Presentation";
 
 // Default props mirroring the prototype's editor controls.
-const ACCENT: Accent = "purple";
 const START_THEME: Theme = "dark";
 const SHOW_MATH = true;
 
@@ -30,9 +27,10 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentArticleId, setCurrentArticleId] = useState(DEFAULT_ARTICLE_ID);
   const [presId, setPresId] = useState(DEFAULT_PRESENTATION_ID);
-  const [filter, setFilter] = useState<FilterKey>("all");
 
-  const primary = ACCENT_MAP[ACCENT] ?? "";
+  // Monochrome accent: chrome elements (buttons, underlines, badges) use the
+  // theme's own text color, so they invert cleanly between light and dark.
+  const primary = "var(--text)";
 
   const byId = useMemo(() => {
     const m: Record<string, CatalogItem> = {};
@@ -45,14 +43,6 @@ export default function App() {
   const presItem = byId[presId] ?? CATALOG.find((v) => v.type === "presentation") ?? CATALOG[0];
   const related = CATALOG.filter((v) => v.id !== current.id && isVid(v)).slice(0, 5);
   const featured = byId[FEATURED_ID] ?? CATALOG[0];
-
-  const gridVideos = useMemo(() => {
-    let grid = CATALOG.filter((v) => v.id !== FEATURED_ID);
-    if (filter === "video") grid = grid.filter(isVid);
-    else if (filter === "article") grid = grid.filter((v) => v.type === "article");
-    else if (filter === "presentation") grid = grid.filter((v) => v.type === "presentation");
-    return grid;
-  }, [filter]);
 
   const goHome = () => {
     setView("home");
@@ -74,13 +64,6 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const watchFeatured = () => {
-    setCurrentId(FEATURED_ID);
-    setIsPlaying(false);
-    setView("watch");
-    window.scrollTo(0, 0);
-  };
-
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
   const showChrome = view !== "presentation";
@@ -99,21 +82,9 @@ export default function App() {
         } as React.CSSProperties
       }
     >
-      {showChrome && (
-        <Header isDark={theme === "dark"} primary={primary} toggleTheme={toggleTheme} goHome={goHome} />
-      )}
+      {showChrome && <Header isDark={theme === "dark"} toggleTheme={toggleTheme} goHome={goHome} />}
 
-      {view === "home" && (
-        <Home
-          featured={featured}
-          gridVideos={gridVideos}
-          topics={TOPICS}
-          filter={filter}
-          setFilter={setFilter}
-          onOpen={openItem}
-          watchFeatured={watchFeatured}
-        />
-      )}
+      {view === "home" && <Home featured={featured} onOpen={openItem} />}
 
       {view === "watch" && (
         <Watch
@@ -131,7 +102,7 @@ export default function App() {
       {view === "article" && <Article key={articleItem.id} item={articleItem} goHome={goHome} />}
 
       {view === "presentation" && (
-        <Presentation key={presItem.id} item={presItem} primary={primary} goHome={goHome} />
+        <Presentation key={presItem.id} item={presItem} goHome={goHome} />
       )}
 
       {showChrome && <Footer />}
