@@ -21,12 +21,6 @@ export type PresStepKind =
 
 export type PresStep = {
   kind: PresStepKind;
-  x: number;
-  y: number;
-  z?: number;
-  rot?: number;
-  rx?: number;
-  ry?: number;
   title?: string;
   sub?: string;
   heading?: string;
@@ -35,9 +29,6 @@ export type PresStep = {
   article?: string[];
   visual?: "grid" | "vector" | "transform" | "split";
   narr?: string;
-  audioUrl?: string;
-  dwell?: number;
-  advance?: "audio" | "time" | "manual";
 };
 
 export type CatalogItem = {
@@ -62,5 +53,4 @@ export type CatalogItem = {
 export type Topic = { name: string; color: string; count: string };
 export type Theme = "dark" | "light";
 export type Accent = "blue" | "teal" | "yellow" | "purple" | "red" | "green";
-export type FilterKey = "all" | "video" | "article" | "presentation";
 export type View = "home" | "watch" | "article" | "presentation";

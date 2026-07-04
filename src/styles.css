@@ -39,11 +39,6 @@ html, body { background: #0b0c11; }
 .fc-navlink:hover { color: var(--text); }
 .fc-iconbtn { color: var(--text-dim); transition: color 0.14s ease, border-color 0.14s ease; }
 .fc-iconbtn:hover { color: var(--text); border-color: var(--text-faint); }
-.fc-footlink { color: var(--text-dim); transition: color 0.14s ease; text-decoration: none; }
-.fc-footlink:hover { color: var(--text); }
-.fc-card { transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
-.fc-card:hover { transform: translateY(-4px); border-color: var(--text-faint); box-shadow: var(--shadow-sm); }
-.fc-topic { transition: border-color 0.14s ease; }
 .fc-brighten { transition: filter 0.12s ease; }
 .fc-brighten:hover { filter: brightness(1.08); }
 .fc-darken:hover { filter: brightness(0.92); }
@@ -58,8 +53,5 @@ html, body { background: #0b0c11; }
 
 /* Presentation control hovers */
 .fc-glassbtn { transition: background 0.12s ease, border-color 0.12s ease; }
-.fc-glassbtn:hover { background: rgba(11, 12, 17, 0.85); }
-.fc-glassbtn-ring:hover { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
-.fc-presdot { --tip: 0; }
-.fc-presdot:hover { --tip: 1; }
-.fc-outline:hover { border-color: rgba(255, 255, 255, 0.3) !important; }
+.fc-glassbtn:hover { background: var(--bg-3); }
+.fc-glassbtn-ring:hover { color: var(--text); border-color: var(--text-faint); }
