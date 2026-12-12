@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "default": "home",
+  "articles": [
+    "clip-loss",
+    "clip-two-towers",
+    "clip-reading",
+    "clip-lab",
+    "tensor-shapes",
+    "convolution",
+    "gradients",
+    "broadcasting"
+  ],
+  "collections": [
+    "clip"
+  ],
+  "lessons": [
+    "volume",
+    "clip-towers",
+    "clip-loss"
+  ]
+}

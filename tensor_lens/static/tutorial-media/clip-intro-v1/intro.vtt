@@ -1,0 +1,157 @@
+WEBVTT
+
+00:00:00.550 --> 00:00:02.821
+A picture and a sentence look nothing alike.
+
+00:00:02.821 --> 00:00:05.376
+But you can tell when they describe the same
+
+00:00:05.376 --> 00:00:05.660
+thing.
+
+00:00:05.960 --> 00:00:08.281
+CLIP learns this connection from paired
+
+00:00:08.281 --> 00:00:09.441
+images and text.
+
+00:00:09.741 --> 00:00:12.151
+Its training question is simple. Which
+
+00:00:12.151 --> 00:00:14.159
+caption belongs with which image?
+
+00:00:15.683 --> 00:00:18.778
+An image encoder turns pixels into a vector.
+
+00:00:18.778 --> 00:00:21.872
+A separate text encoder does the same for
+
+00:00:21.872 --> 00:00:22.259
+words.
+
+00:00:22.559 --> 00:00:25.617
+Both vectors are projected into a shared
+
+00:00:25.617 --> 00:00:27.364
+embedding space and normalized.
+
+00:00:27.664 --> 00:00:29.993
+Now we can compare their directions, even
+
+00:00:29.993 --> 00:00:32.321
+though they came from different kinds of
+
+00:00:32.321 --> 00:00:32.654
+input.
+
+00:00:34.183 --> 00:00:37.382
+Imagine that shared space in two dimensions.
+
+00:00:37.382 --> 00:00:40.125
+Blue points represent images. Gold points
+
+00:00:40.125 --> 00:00:41.039
+represent captions.
+
+00:00:41.339 --> 00:00:44.634
+Training changes both encoders so paired
+
+00:00:44.634 --> 00:00:47.381
+examples align better than competing
+
+00:00:47.381 --> 00:00:47.930
+examples.
+
+00:00:48.230 --> 00:00:50.984
+This little diagram is illustrative. Real
+
+00:00:50.984 --> 00:00:53.738
+CLIP embeddings have many more dimensions.
+
+00:00:55.250 --> 00:00:58.125
+Compare every image with every caption.
+
+00:00:58.125 --> 00:01:01.000
+Three pairs give us nine similarities.
+
+00:01:01.300 --> 00:01:04.777
+Each number is a dot product of normalized
+
+00:01:04.777 --> 00:01:07.384
+vectors. Larger means their directions agree
+
+00:01:07.384 --> 00:01:08.253
+more closely.
+
+00:01:08.553 --> 00:01:10.622
+The known pairs sit on the diagonal. Those
+
+00:01:10.622 --> 00:01:12.433
+are the matches we want to win.
+
+00:01:13.950 --> 00:01:16.538
+Scale the similarities, then apply softmax
+
+00:01:16.538 --> 00:01:19.990
+across a row. The image must choose its
+
+00:01:19.990 --> 00:01:20.852
+matching caption.
+
+00:01:21.152 --> 00:01:23.496
+Cross entropy rewards assigning more
+
+00:01:23.496 --> 00:01:26.777
+probability to that match. We also reverse
+
+00:01:26.777 --> 00:01:30.057
+the task: each caption chooses an image.
+
+00:01:30.357 --> 00:01:33.661
+CLIP averages the two losses. In this tiny
+
+00:01:33.661 --> 00:01:35.726
+numerical example, training lowers that
+
+00:01:35.726 --> 00:01:36.552
+combined loss.
+
+00:01:38.083 --> 00:01:40.052
+After training, describe the categories you
+
+00:01:40.052 --> 00:01:43.334
+care about. For example: a photo of a cat, a
+
+00:01:43.334 --> 00:01:44.647
+sailboat, or a tree.
+
+00:01:44.947 --> 00:01:47.660
+Encode those descriptions and a new image.
+
+00:01:47.660 --> 00:01:49.987
+Compare their vectors, then rank the
+
+00:01:49.987 --> 00:01:50.762
+candidate labels.
+
+00:01:51.062 --> 00:01:53.805
+The wording and candidate list matter. These
+
+00:01:53.805 --> 00:01:56.155
+scores compare the choices we supplied.
+
+00:01:57.683 --> 00:02:00.321
+That is CLIP: learn from image and text
+
+00:02:00.321 --> 00:02:02.959
+pairs, then use language to ask what an
+
+00:02:02.959 --> 00:02:03.619
+image resembles.
+
+00:02:03.919 --> 00:02:07.112
+Explore the two towers below. Then open the
+
+00:02:07.112 --> 00:02:09.507
+loss, and inspect the actual values.

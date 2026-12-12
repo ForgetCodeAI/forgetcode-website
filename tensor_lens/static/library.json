@@ -1,0 +1,431 @@
+{
+  "version": 2,
+  "default": "home",
+  "articles": [
+    {
+      "id": "clip-loss",
+      "title": "Learning what belongs together.",
+      "subtitle": "The contrastive loss behind CLIP, one small batch at a time.",
+      "eyebrow": "CLIP / CONTRASTIVE LEARNING",
+      "minutes": 6,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Imagine three photographs and three captions, already paired. We want the model to find each photograph’s caption among all three candidates. One good match is useful. A good match that also beats the alternatives is a learning signal."
+        },
+        {
+          "type": "paragraph",
+          "text": "CLIP uses separate image and text encoders and a symmetric contrastive objective. Its training target is the observed pairing within a batch. The original paper’s Figure 3 describes this computation; the example below makes its loss visible with tiny, illustrative vectors.",
+          "source": {
+            "title": "CLIP paper, §2.3",
+            "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+          }
+        },
+        {
+          "type": "heading",
+          "text": "A batch is a set of comparisons"
+        },
+        {
+          "type": "paragraph",
+          "text": "Call the normalized image vectors **u** and the normalized text vectors **v**. Our batch has three pairs, so comparing every image with every caption produces a **3 × 3** matrix. Row i belongs to image i. Column j belongs to caption j. The three known matches sit on the diagonal."
+        },
+        {
+          "type": "diagram",
+          "kind": "matches",
+          "caption": "Three matched pairs produce nine comparisons. Blue cells are the known pairs; the other cells are competing candidates."
+        },
+        {
+          "type": "heading",
+          "text": "Turn similarity into a choice"
+        },
+        {
+          "type": "paragraph",
+          "text": "For unit-length vectors, a dot product measures cosine similarity. Multiply it by a positive scale to obtain logits. The official implementation stores that scale in logarithmic form and exponentiates it before multiplying the similarities.",
+          "source": {
+            "title": "Official implementation",
+            "url": "https://github.com/openai/CLIP/blob/main/clip/model.py"
+          }
+        },
+        {
+          "type": "formula",
+          "text": "sᵢⱼ = exp(t) · (uᵢ · vⱼ)",
+          "caption": "A larger scale makes the softmax distribution sharper. In CLIP, t is learned; our example chooses a scale of 2 for readability."
+        },
+        {
+          "type": "paragraph",
+          "text": "Read one row as a multiple-choice question: “Which caption belongs to this image?” Softmax converts its logits into a distribution. If the correct caption gets probability 0.8, its negative log-probability is about 0.223. At probability 0.1, the penalty is about 2.303. Confident wrong choices cost more."
+        },
+        {
+          "type": "formula",
+          "text": "Limage→text = −(1/N) Σᵢ log softmax(Sᵢ,:)ᵢ",
+          "caption": "Compute the penalty for the matched caption in each row, then average across the batch."
+        },
+        {
+          "type": "heading",
+          "text": "Watch the loss take shape"
+        },
+        {
+          "type": "paragraph",
+          "text": "These are hand-chosen encoder outputs for three pairs, not a pretrained CLIP model. Press Play to follow normalization, pairwise scores, probabilities, and both directional losses. Click any line to pause and inspect the numbers Python actually produced."
+        },
+        {
+          "type": "player",
+          "lesson": "clip-loss",
+          "title": "Contrastive CLIP loss · interactive Python"
+        },
+        {
+          "type": "heading",
+          "text": "Ask the question in both directions"
+        },
+        {
+          "type": "paragraph",
+          "text": "Now reverse the question: given a caption, which image belongs to it? Transposing the logits lets us use the same cross-entropy call in the other direction. The two losses can differ because their softmax denominators are different. The final objective averages them."
+        },
+        {
+          "type": "formula",
+          "text": "LCLIP = ½ (Limage→text + Ltext→image)",
+          "caption": "One matrix of scores, two directions of classification."
+        },
+        {
+          "type": "callout",
+          "title": "A useful detail in PyTorch",
+          "text": "Pass **logits**, not softmax probabilities, into `F.cross_entropy`. The separate `image_probabilities` line is there to inspect the distribution. It is not an input to the loss."
+        },
+        {
+          "type": "heading",
+          "text": "Change one thing"
+        },
+        {
+          "type": "paragraph",
+          "text": "Try changing the illustrative scale from 2 to 10. Run the edited code in Visualizer and compare the probabilities and final loss. A sharper distribution helps when the ordering is right, but it can amplify a wrong preference. Editing the tutorial disables its authored explanation while preserving execution and inspection."
+        },
+        {
+          "type": "paragraph",
+          "text": "The diagonal is correct because the batch is aligned: image 0 matches caption 0, and so on. If you rearrange captions, the targets must track the new pairing. A visually similar off-diagonal item can also be a meaningful match in the real world, even though this batch objective treats it as a competitor."
+        },
+        {
+          "type": "references",
+          "items": [
+            {
+              "title": "The CLIP paper · §2.3 and Figure 3",
+              "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+            },
+            {
+              "title": "Official implementation · normalized features and logits",
+              "url": "https://github.com/openai/CLIP/blob/main/clip/model.py"
+            }
+          ]
+        }
+      ],
+      "kind": "notebook"
+    },
+    {
+      "id": "clip-two-towers",
+      "title": "Two towers. One shared space.",
+      "subtitle": "How independently encoded images and text become comparable.",
+      "eyebrow": "CLIP / REPRESENTATIONS",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A photograph and a sentence arrive in different forms. A pixel array has no natural dot product with a sequence of word tokens. The first task is to turn both into vectors that can be compared."
+        },
+        {
+          "type": "paragraph",
+          "text": "CLIP’s image encoder and text encoder process their inputs separately. Learned projections map their representations to a common embedding dimension. The loss ties the two paths together: it rewards the observed image–text pairings.",
+          "source": {
+            "title": "CLIP paper, §2.3",
+            "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+          }
+        },
+        {
+          "type": "diagram",
+          "kind": "towers",
+          "caption": "Separate input paths, a common vector dimension, and one comparison. The towers do not share all their parameters."
+        },
+        {
+          "type": "heading",
+          "text": "Same dimensions are only the beginning"
+        },
+        {
+          "type": "paragraph",
+          "text": "Two vectors having the same length does not make them semantically aligned. The training objective must make their coordinates useful together. Think of the encoders as two translators learning a shared vocabulary of features."
+        },
+        {
+          "type": "paragraph",
+          "text": "In our small example, one input has three features and the other has four. Separate projection matrices map both to two dimensions. The numbers are chosen to make the corresponding pairs easy to inspect; they are not learned visual or language features."
+        },
+        {
+          "type": "player",
+          "lesson": "clip-towers",
+          "title": "Two-tower learning · interactive Python"
+        },
+        {
+          "type": "heading",
+          "text": "What the little example leaves out"
+        },
+        {
+          "type": "paragraph",
+          "text": "The matrices in this block stand in for much larger learned encoders and projections. They demonstrate compatible shapes and the comparison step, not the architecture or capabilities of a pretrained CLIP model. Normalizing each output makes its direction, rather than its magnitude, determine cosine similarity."
+        },
+        {
+          "type": "callout",
+          "title": "The next question",
+          "text": "How do the two paths learn to agree? Open **Contrastive loss** next. It takes the same kind of vectors, constructs all pairwise comparisons, and turns the observed matches into a loss."
+        },
+        {
+          "type": "references",
+          "items": [
+            {
+              "title": "The CLIP paper · §2.3 and Figure 3",
+              "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+            },
+            {
+              "title": "Official implementation · normalized features and logits",
+              "url": "https://github.com/openai/CLIP/blob/main/clip/model.py"
+            }
+          ]
+        }
+      ],
+      "kind": "notebook"
+    },
+    {
+      "id": "clip-reading",
+      "title": "A short reading guide to CLIP.",
+      "subtitle": "A text-only note for reading the original paper with a question in mind.",
+      "eyebrow": "CLIP / READING NOTES",
+      "minutes": 2,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Read the method with three questions beside you: what is an input, what counts as a match, and what produces the training signal? Keep architecture and objective separate at first."
+        },
+        {
+          "type": "heading",
+          "text": "Start with the comparison"
+        },
+        {
+          "type": "paragraph",
+          "text": "Sketch two rows of three boxes. Pair the first box in one row with the first in the other, and repeat. Then draw all nine possible connections. Which three are observed pairs? What would it mean for one of the other six to score highest?"
+        },
+        {
+          "type": "heading",
+          "text": "Trace the dimensions"
+        },
+        {
+          "type": "paragraph",
+          "text": "Write a shape beside every intermediate value in the toy code. A batch of N vectors of dimension d becomes an N × N matrix when it is multiplied by the transpose of another such batch. The d dimension disappears from the result; the two batch dimensions remain."
+        },
+        {
+          "type": "heading",
+          "text": "Separate a demonstration from a model"
+        },
+        {
+          "type": "paragraph",
+          "text": "The examples in this collection use tiny, chosen inputs so every number is visible. They do not train image or text encoders. Use them to understand the computation, then return to the original architecture and experiments."
+        },
+        {
+          "type": "references",
+          "items": [
+            {
+              "title": "The CLIP paper · §2.3 and Figure 3",
+              "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+            },
+            {
+              "title": "Official implementation · normalized features and logits",
+              "url": "https://github.com/openai/CLIP/blob/main/clip/model.py"
+            }
+          ]
+        }
+      ],
+      "kind": "article"
+    },
+    {
+      "id": "clip-lab",
+      "title": "The loss, without the prose.",
+      "subtitle": "A code-only companion. Play the explanation or explore the execution yourself.",
+      "eyebrow": "CLIP / CODE LAB",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "player",
+          "lesson": "clip-loss",
+          "title": "CLIP loss code lab"
+        }
+      ],
+      "kind": "notebook"
+    },
+    {
+      "id": "tensor-shapes",
+      "title": "Slicing and reshaping tensors.",
+      "subtitle": "Follow individual values through indexing, slices, reshape, and transpose.",
+      "eyebrow": "FOUNDATIONS / TENSORS",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "player",
+          "lesson": "volume",
+          "title": "Tensor shapes and slices"
+        }
+      ],
+      "kind": "notebook"
+    },
+    {
+      "id": "convolution",
+      "kind": "notebook",
+      "title": "Convolution, one window at a time.",
+      "subtitle": "Inspect a small image, a 2 × 2 kernel, and the feature maps they produce.",
+      "eyebrow": "PYTORCH / CONVOLUTION",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Start with a 5 × 5 image containing the numbers 0 through 24. The kernel compares the top-left and bottom-right values in each window. Step through the convolution to inspect the resulting feature map, then follow it through ReLU and pooling."
+        },
+        {
+          "type": "player",
+          "sample": "network",
+          "title": "Convolution and activations"
+        },
+        {
+          "type": "callout",
+          "title": "Try a different kernel",
+          "text": "Change the kernel values, then run the code again. Compare `features`, `activated`, and `pooled` in Visualizer. The numbers and shapes come from the execution of your edited code."
+        }
+      ]
+    },
+    {
+      "id": "gradients",
+      "kind": "notebook",
+      "title": "Gradients and changing values.",
+      "subtitle": "Trace autograd, inspect x.grad, and compare a tensor before and after an in-place update.",
+      "eyebrow": "PYTORCH / AUTOGRAD",
+      "minutes": 3,
+      "blocks": [
+        {
+          "type": "player",
+          "sample": "gradients",
+          "title": "Gradients and mutation"
+        }
+      ]
+    },
+    {
+      "id": "broadcasting",
+      "kind": "notebook",
+      "title": "Broadcasting and picking the top values.",
+      "subtitle": "Add a bias across rows, turn scores into probabilities, and inspect top-k values and indices.",
+      "eyebrow": "PYTORCH / BROADCASTING",
+      "minutes": 4,
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A matrix with three rows and four columns meets a bias vector with four values. Follow the addition to see how the same bias applies to each row. Then inspect the row-wise softmax and the two highest values selected from each row."
+        },
+        {
+          "type": "player",
+          "sample": "broadcast",
+          "title": "Broadcasting and reductions"
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "id": "clip",
+      "title": "CLIP",
+      "description": "How images and language meet, from two encoders to contrastive loss.",
+      "eyebrow": "MULTIMODAL LEARNING",
+      "accent": "blue",
+      "articles": [
+        "clip-two-towers",
+        "clip-loss",
+        "clip-reading",
+        "clip-lab"
+      ],
+      "source": {
+        "title": "CLIP · Radford et al., 2021",
+        "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+      },
+      "intro": {
+        "id": "clip-intro-v1",
+        "title": "How CLIP works",
+        "src": "/tutorial-media/clip-intro-v1/intro.mp4",
+        "poster": "/tutorial-media/clip-intro-v1/poster.jpg",
+        "captions": "/tutorial-media/clip-intro-v1/intro.vtt",
+        "duration": 130.467,
+        "chapters": [
+          {
+            "title": "Start with a match",
+            "start": 0,
+            "duration": 15.133333
+          },
+          {
+            "title": "Two encoders. One shared space.",
+            "start": 15.133,
+            "duration": 18.5
+          },
+          {
+            "title": "Make the right pairs agree",
+            "start": 33.633,
+            "duration": 21.066667
+          },
+          {
+            "title": "A batch becomes a matrix",
+            "start": 54.7,
+            "duration": 18.7
+          },
+          {
+            "title": "Learning is a competition",
+            "start": 73.4,
+            "duration": 24.133333
+          },
+          {
+            "title": "A classifier made from words",
+            "start": 97.533,
+            "duration": 19.6
+          },
+          {
+            "title": "Now follow the computation",
+            "start": 117.133,
+            "duration": 13.333333
+          }
+        ],
+        "sources": [
+          "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf",
+          "https://github.com/openai/CLIP"
+        ],
+        "transcript": [
+          {
+            "title": "Start with a match",
+            "text": "A picture and a sentence look nothing alike. But you can tell when they describe the same thing. CLIP learns this connection from paired images and text. Its training question is simple. Which caption belongs with which image?"
+          },
+          {
+            "title": "Two encoders. One shared space.",
+            "text": "An image encoder turns pixels into a vector. A separate text encoder does the same for words. Both vectors are projected into a shared embedding space and normalized. Now we can compare their directions, even though they came from different kinds of input."
+          },
+          {
+            "title": "Make the right pairs agree",
+            "text": "Imagine that shared space in two dimensions. Blue points represent images. Gold points represent captions. Training changes both encoders so paired examples align better than competing examples. This little diagram is illustrative. Real CLIP embeddings have many more dimensions."
+          },
+          {
+            "title": "A batch becomes a matrix",
+            "text": "Compare every image with every caption. Three pairs give us nine similarities. Each number is a dot product of normalized vectors. Larger means their directions agree more closely. The known pairs sit on the diagonal. Those are the matches we want to win."
+          },
+          {
+            "title": "Learning is a competition",
+            "text": "Scale the similarities, then apply softmax across a row. The image must choose its matching caption. Cross entropy rewards assigning more probability to that match. We also reverse the task: each caption chooses an image. CLIP averages the two losses. In this tiny numerical example, training lowers that combined loss."
+          },
+          {
+            "title": "A classifier made from words",
+            "text": "After training, describe the categories you care about. For example: a photo of a cat, a sailboat, or a tree. Encode those descriptions and a new image. Compare their vectors, then rank the candidate labels. The wording and candidate list matter. These scores compare the choices we supplied."
+          },
+          {
+            "title": "Now follow the computation",
+            "text": "That is CLIP: learn from image and text pairs, then use language to ask what an image resembles. Explore the two towers below. Then open the loss, and inspect the actual values."
+          }
+        ],
+        "note": "Computed toy vectors and probabilities. No pretrained CLIP inference."
+      }
+    }
+  ]
+}

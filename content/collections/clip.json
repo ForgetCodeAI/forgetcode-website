@@ -1,0 +1,97 @@
+{
+  "id": "clip",
+  "title": "CLIP",
+  "description": "How images and language meet, from two encoders to contrastive loss.",
+  "eyebrow": "MULTIMODAL LEARNING",
+  "accent": "blue",
+  "articles": [
+    "clip-two-towers",
+    "clip-loss",
+    "clip-reading",
+    "clip-lab"
+  ],
+  "source": {
+    "title": "CLIP · Radford et al., 2021",
+    "url": "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf"
+  },
+  "intro": {
+    "id": "clip-intro-v1",
+    "title": "How CLIP works",
+    "src": "/tutorial-media/clip-intro-v1/intro.mp4",
+    "poster": "/tutorial-media/clip-intro-v1/poster.jpg",
+    "captions": "/tutorial-media/clip-intro-v1/intro.vtt",
+    "duration": 130.467,
+    "chapters": [
+      {
+        "title": "Start with a match",
+        "start": 0,
+        "duration": 15.133333
+      },
+      {
+        "title": "Two encoders. One shared space.",
+        "start": 15.133,
+        "duration": 18.5
+      },
+      {
+        "title": "Make the right pairs agree",
+        "start": 33.633,
+        "duration": 21.066667
+      },
+      {
+        "title": "A batch becomes a matrix",
+        "start": 54.7,
+        "duration": 18.7
+      },
+      {
+        "title": "Learning is a competition",
+        "start": 73.4,
+        "duration": 24.133333
+      },
+      {
+        "title": "A classifier made from words",
+        "start": 97.533,
+        "duration": 19.6
+      },
+      {
+        "title": "Now follow the computation",
+        "start": 117.133,
+        "duration": 13.333333
+      }
+    ],
+    "sources": [
+      "https://cdn.openai.com/papers/Learning_Transferable_Visual_Models_From_Natural_Language_Supervision.pdf",
+      "https://github.com/openai/CLIP"
+    ],
+    "transcript": [
+      {
+        "title": "Start with a match",
+        "text": "A picture and a sentence look nothing alike. But you can tell when they describe the same thing. CLIP learns this connection from paired images and text. Its training question is simple. Which caption belongs with which image?"
+      },
+      {
+        "title": "Two encoders. One shared space.",
+        "text": "An image encoder turns pixels into a vector. A separate text encoder does the same for words. Both vectors are projected into a shared embedding space and normalized. Now we can compare their directions, even though they came from different kinds of input."
+      },
+      {
+        "title": "Make the right pairs agree",
+        "text": "Imagine that shared space in two dimensions. Blue points represent images. Gold points represent captions. Training changes both encoders so paired examples align better than competing examples. This little diagram is illustrative. Real CLIP embeddings have many more dimensions."
+      },
+      {
+        "title": "A batch becomes a matrix",
+        "text": "Compare every image with every caption. Three pairs give us nine similarities. Each number is a dot product of normalized vectors. Larger means their directions agree more closely. The known pairs sit on the diagonal. Those are the matches we want to win."
+      },
+      {
+        "title": "Learning is a competition",
+        "text": "Scale the similarities, then apply softmax across a row. The image must choose its matching caption. Cross entropy rewards assigning more probability to that match. We also reverse the task: each caption chooses an image. CLIP averages the two losses. In this tiny numerical example, training lowers that combined loss."
+      },
+      {
+        "title": "A classifier made from words",
+        "text": "After training, describe the categories you care about. For example: a photo of a cat, a sailboat, or a tree. Encode those descriptions and a new image. Compare their vectors, then rank the candidate labels. The wording and candidate list matter. These scores compare the choices we supplied."
+      },
+      {
+        "title": "Now follow the computation",
+        "text": "That is CLIP: learn from image and text pairs, then use language to ask what an image resembles. Explore the two towers below. Then open the loss, and inspect the actual values."
+      }
+    ],
+    "note": "Computed toy vectors and probabilities. No pretrained CLIP inference."
+  }
+}

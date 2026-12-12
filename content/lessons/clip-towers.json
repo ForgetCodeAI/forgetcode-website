@@ -1,0 +1,125 @@
+{
+  "id": "clip-towers",
+  "title": "Two towers, one shared space",
+  "description": "Follow two independent projection paths into comparable vectors.",
+  "steps": [
+    {
+      "id": "import",
+      "title": "Start with tensors",
+      "line": 1,
+      "kind": "line",
+      "occurrence": 0,
+      "duration_ms": 3500,
+      "caption": "We use PyTorch to execute every operation in this example. These small numbers are teaching inputs, not features from a pretrained CLIP model."
+    },
+    {
+      "id": "images",
+      "title": "The image side",
+      "line": 5,
+      "op": "aten.eye.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Three illustrative inputs enter the image path. These numbers stand in for image features. Each row is one example.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "feature"
+      }
+    },
+    {
+      "id": "texts",
+      "title": "The text side",
+      "line": 6,
+      "op": "aten.lift_fresh.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "The text inputs have four features, while the image inputs have three. Separate paths can accept different input dimensions.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Caption",
+        "columnPrefix": "feature"
+      }
+    },
+    {
+      "id": "image-projection",
+      "title": "Map images into two dimensions",
+      "line": 14,
+      "op": "aten.mm.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Multiplying a three by three input matrix by a three by two projection produces three two-dimensional vectors. Each image now has a point in a shared two-dimensional space.",
+      "visual": {
+        "kind": "projection",
+        "rowPrefix": "Image",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "text-projection",
+      "title": "Map text into the same dimensions",
+      "line": 15,
+      "op": "aten.mm.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "A different four by two projection maps the text inputs to two dimensions too. Same output dimension does not mean shared weights. The two paths have separate parameters.",
+      "visual": {
+        "kind": "projection",
+        "rowPrefix": "Caption",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "normalize-images",
+      "title": "Compare direction, not length",
+      "line": 16,
+      "op": "aten.div.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Normalize each image vector to unit length. The third vector points diagonally, so its two coordinates become about zero point seven one.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "normalize-text",
+      "title": "Normalize the other path",
+      "line": 17,
+      "op": "aten.div.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "The text vectors are normalized independently. Now their dot products with image vectors measure cosine similarity.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Caption",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "scores",
+      "title": "Every image meets every caption",
+      "line": 18,
+      "op": "aten.mm.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Three image vectors and three text vectors make nine comparisons. The diagonal contains our chosen pairs. The high diagonal values here come from our illustrative inputs; in a trained model, learning must make the matches useful.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "Caption",
+        "highlight": "diagonal"
+      }
+    },
+    {
+      "id": "output",
+      "title": "Read the actual result",
+      "line": 19,
+      "kind": "output",
+      "occurrence": 0,
+      "duration_ms": 4500,
+      "caption": "This is the result printed by Python. You can pause, choose a line, and inspect any of the recorded tensors in Visualizer."
+    }
+  ],
+  "codeFile": "clip-towers.py"
+}

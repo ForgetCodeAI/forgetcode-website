@@ -1,0 +1,14 @@
+{
+  "name": "forget-code-explainer-authoring",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild volume.js --bundle --format=esm --splitting --minify --legal-comments=linked --outdir=../../tensor_lens/static/manim-web --entry-names=volume --chunk-names=chunk-[hash]"
+  },
+  "dependencies": {
+    "manim-web": "0.42.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

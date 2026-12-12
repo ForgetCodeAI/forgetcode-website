@@ -1,0 +1,2 @@
+# Bundled third-party JavaScript contains intentional template whitespace.
+tensor_lens/static/manim-web/*.js -whitespace

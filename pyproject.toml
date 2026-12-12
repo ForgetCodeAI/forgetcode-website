@@ -1,0 +1,6 @@
+[project]
+name = "tensor-lens"
+version = "0.1.0"
+description = "A local, line-by-line Python debugger with visual tensor inspection"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.2", "numpy>=1.26", "black>=24,<27"]

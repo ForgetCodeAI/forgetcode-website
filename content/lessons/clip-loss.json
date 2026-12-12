@@ -1,0 +1,197 @@
+{
+  "id": "clip-loss",
+  "title": "Contrastive CLIP loss",
+  "description": "Three pairs, nine scores, and one symmetric objective.",
+  "steps": [
+    {
+      "id": "import",
+      "title": "Start with tensors",
+      "line": 1,
+      "kind": "line",
+      "occurrence": 0,
+      "duration_ms": 3500,
+      "caption": "We use PyTorch to execute every operation in this example. These small numbers are teaching inputs, not features from a pretrained CLIP model."
+    },
+    {
+      "id": "images",
+      "title": "Three image representations",
+      "line": 5,
+      "op": "aten.lift_fresh.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Each row is an illustrative image representation. We begin after the encoder, so we can focus entirely on what the loss does.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "texts",
+      "title": "Three paired text representations",
+      "line": 6,
+      "op": "aten.lift_fresh.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "The captions are in matching order. Image zero belongs with caption zero, image one with caption one, and image two with caption two.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Caption",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "unit-images",
+      "title": "Normalize each image vector",
+      "line": 7,
+      "op": "aten.div.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Divide each vector by its length. This removes magnitude as a shortcut and lets the dot product measure direction.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "unit-texts",
+      "title": "Normalize each text vector",
+      "line": 8,
+      "op": "aten.div.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "The caption vectors become unit vectors too. The next operation compares all image and caption combinations.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Caption",
+        "columnPrefix": "coordinate"
+      }
+    },
+    {
+      "id": "similarities",
+      "title": "Nine comparisons, three known pairs",
+      "line": 10,
+      "op": "aten.mm.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Rows represent images and columns represent captions. There are nine scores. The three diagonal cells are the observed pairs; the other cells compete with them.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "Caption",
+        "highlight": "diagonal"
+      }
+    },
+    {
+      "id": "temperature",
+      "title": "Choose an illustrative scale",
+      "line": 11,
+      "op": "aten.log.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "This scalar is the logarithm of two. Exponentiating it in the next line gives a positive scale of two. CLIP learns its log scale; here we fix it so the example is easy to inspect.",
+      "visual": {
+        "kind": "scalar",
+        "label": "log scale"
+      }
+    },
+    {
+      "id": "logits",
+      "title": "Scale the similarities",
+      "line": 12,
+      "op": "aten.mul.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "These are logits, not probabilities. A larger positive scale makes softmax sharper without changing which score ranks highest.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "Caption",
+        "highlight": "diagonal"
+      }
+    },
+    {
+      "id": "targets",
+      "title": "The diagonal becomes the target",
+      "line": 13,
+      "op": "aten.arange.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "The targets are zero, one, and two. For image zero, select caption zero. For image one, select caption one. These indices encode the known pairing.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Targets",
+        "columnPrefix": "index"
+      }
+    },
+    {
+      "id": "probabilities",
+      "title": "Read one row as a choice",
+      "line": 14,
+      "op": "aten._softmax.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Each row now sums to one. The diagonal probability tells us how much confidence the image-to-text classifier assigns to its known match. This table is for inspection; cross entropy below receives logits.",
+      "visual": {
+        "kind": "matrix",
+        "rowPrefix": "Image",
+        "columnPrefix": "Caption",
+        "highlight": "row"
+      }
+    },
+    {
+      "id": "image-loss",
+      "title": "Penalize uncertain image-to-text matches",
+      "line": 16,
+      "op": "aten.nll_loss_forward.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Cross entropy internally formed these log probabilities. It selects the diagonal targets, negates them, and averages the three penalties. The scalar is the image-to-text loss.",
+      "visual": {
+        "kind": "loss",
+        "label": "image → text loss",
+        "rowPrefix": "Image",
+        "columnPrefix": "Caption"
+      }
+    },
+    {
+      "id": "text-loss",
+      "title": "Reverse the question",
+      "line": 17,
+      "op": "aten.nll_loss_forward.default",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "With the logits transposed, each caption chooses an image. Its normalization is different, so this directional loss need not equal the first one.",
+      "visual": {
+        "kind": "loss",
+        "label": "text → image loss",
+        "rowPrefix": "Caption",
+        "columnPrefix": "Image"
+      }
+    },
+    {
+      "id": "mean",
+      "title": "One symmetric objective",
+      "line": 18,
+      "op": "aten.div.Tensor",
+      "occurrence": 0,
+      "duration_ms": 5500,
+      "caption": "Add the two directional losses, then divide by two. This is the symmetric contrastive loss for our three illustrative pairs. Smaller is better for this batch, but it does not by itself measure a pretrained model’s quality.",
+      "visual": {
+        "kind": "scalar",
+        "label": "symmetric CLIP loss"
+      }
+    },
+    {
+      "id": "output",
+      "title": "Read the actual result",
+      "line": 21,
+      "kind": "output",
+      "occurrence": 0,
+      "duration_ms": 4500,
+      "caption": "This is the result printed by Python. You can pause, choose a line, and inspect any of the recorded tensors in Visualizer."
+    }
+  ],
+  "codeFile": "clip-loss.py"
+}

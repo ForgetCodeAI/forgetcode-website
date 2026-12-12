@@ -1,0 +1,14 @@
+.git
+.env*
+.sandbox-runtime.json
+.serena
+.claude
+node_modules
+dist
+src
+tests
+tutorials
+.venv*
+.tensor-lens
+.manim-build
+**/__pycache__

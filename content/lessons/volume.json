@@ -1,0 +1,237 @@
+{
+  "id": "volume",
+  "title": "One tensor, several perspectives",
+  "description": "Follow the same 24 values through layers, slices, and a transpose.",
+  "steps": [
+    {
+      "id": "import",
+      "title": "Bring tensors into the picture",
+      "line": 1,
+      "kind": "line",
+      "occurrence": 0,
+      "duration_ms": 4200,
+      "caption": "Python loads PyTorch and makes it available as torch. Nothing has been created yet. Next, we will give our first tensor some values.",
+      "insight": "The module enters scope. Our tensor story starts on the next line.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/import.mp4",
+        "poster": "/tutorial-media/volume-v1/import.jpg",
+        "duration": 10.0,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "sequence",
+      "title": "A line of values",
+      "line": 3,
+      "op": "aten.arange.default",
+      "occurrence": 0,
+      "duration_ms": 4500,
+      "caption": "Start with 24 integers, from 0 through 23. Each number has a position. We will change how we address those positions without changing the numbers.",
+      "insight": "One axis. Twenty-four positions. Every value has an address.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/sequence.mp4",
+        "poster": "/tutorial-media/volume-v1/sequence.jpg",
+        "duration": 10.0,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "reshape",
+      "title": "A sequence becomes a volume",
+      "line": 4,
+      "op": "aten.view.default",
+      "occurrence": 0,
+      "duration_ms": 6500,
+      "caption": "Reshape preserves the logical order and groups these 24 values into two layers of three rows and four columns.",
+      "cues": [
+        {
+          "at": 0,
+          "text": "Here are the same 24 integers. Follow their colors as their coordinates change."
+        },
+        {
+          "at": 0.15,
+          "text": "First, follow the logical element order. No values are added or removed."
+        },
+        {
+          "at": 0.55,
+          "text": "Regroup into 2 layers × 3 rows × 4 columns. The element order stays the same.",
+          "focus": {
+            "source": [
+              12
+            ]
+          },
+          "label": "Follow 12: position [12] → layer 1, row 0, column 0"
+        },
+        {
+          "at": 0.94,
+          "text": "A new shape, the same storage: volume[1, 0, 0] is still the value 12."
+        }
+      ],
+      "insight": "The order stays the same. Only the way we group it changes.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/reshape.mp4",
+        "poster": "/tutorial-media/volume-v1/reshape.jpg",
+        "duration": 10.0,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "layer",
+      "title": "Choose the second layer",
+      "line": 5,
+      "op": "aten.select.int",
+      "occurrence": 0,
+      "duration_ms": 5700,
+      "caption": "The first index in volume[1, 1] selects layer 1. This leaves a 3 × 4 matrix. The other layer remains in volume; it is simply outside this view.",
+      "cues": [
+        {
+          "at": 0,
+          "text": "volume[1, 1] makes two selections. First, keep layer 1—the second layer."
+        },
+        {
+          "at": 0.33,
+          "text": "Only this layer enters the result. The faded cells still exist in the original tensor.",
+          "focus": {
+            "axis": 0,
+            "index": 1
+          },
+          "label": "Layer 1 stays. Layer 0 is outside this view."
+        },
+        {
+          "at": 0.94,
+          "text": "The layer axis has disappeared. The intermediate shape is now 3 × 4."
+        }
+      ],
+      "insight": "Two indices, two decisions. Start with the layer.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/layer.mp4",
+        "poster": "/tutorial-media/volume-v1/layer.jpg",
+        "duration": 10.033333,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "row",
+      "title": "Then choose its second row",
+      "line": 5,
+      "op": "aten.select.int",
+      "occurrence": 1,
+      "duration_ms": 5700,
+      "caption": "The second index selects row 1 inside that layer. What remains is the vector [16, 17, 18, 19]. Two integer indices removed two axes.",
+      "insight": "Now choose a row inside that layer.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/row.mp4",
+        "poster": "/tutorial-media/volume-v1/row.jpg",
+        "duration": 10.033333,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "slice",
+      "title": "Keep every other column",
+      "line": 6,
+      "op": "aten.slice.Tensor",
+      "occurrence": 0,
+      "duration_ms": 6500,
+      "caption": "The two colons keep every layer and row. ::2 selects columns 0 and 2. The result has shape 2 × 3 × 2.",
+      "cues": [
+        {
+          "at": 0,
+          "text": "Return to the full volume. Keep every layer and row, but choose every other column."
+        },
+        {
+          "at": 0.18,
+          "text": "Columns 0 and 2 survive. Columns 1 and 3 stay in volume, outside the selected view.",
+          "label": "Selected column indices: 0, 2"
+        },
+        {
+          "at": 0.45,
+          "text": "The selected cells move to their result coordinates. Their values do not change."
+        },
+        {
+          "at": 0.94,
+          "text": "Each row now has two columns. Slicing changed the last dimension from 4 to 2."
+        }
+      ],
+      "insight": "Keep the structure. Skip every second column.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/slice.mp4",
+        "poster": "/tutorial-media/volume-v1/slice.jpg",
+        "duration": 9.966667,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "transpose",
+      "title": "Rows become columns",
+      "line": 7,
+      "op": "aten.transpose.int",
+      "occurrence": 0,
+      "duration_ms": 6500,
+      "caption": "Transpose exchanges axes 1 and 2 within each layer. A cell at [layer, row, column] moves to [layer, column, row]. This differs from reshape: the logical order changes.",
+      "cues": [
+        {
+          "at": 0,
+          "text": "Begin with the original 2 × 3 × 4 volume. Each row has its own color."
+        },
+        {
+          "at": 0.25,
+          "text": "Exchange the row and column coordinates. Watch a colored row become a column.",
+          "focus": {
+            "axis": 1,
+            "index": 1
+          },
+          "label": "Row 1 becomes column 1 in each layer."
+        },
+        {
+          "at": 0.7,
+          "text": "For example, [0, 1, 2] becomes [0, 2, 1]. Both positions refer to the value 6.",
+          "focus": {
+            "source": [
+              0,
+              1,
+              2
+            ]
+          },
+          "label": "Follow 6: [0, 1, 2] → [0, 2, 1]"
+        },
+        {
+          "at": 0.94,
+          "text": "The shape is now 2 × 4 × 3. The transpose is a view sharing the original storage."
+        }
+      ],
+      "insight": "A row becomes a column. Follow its coordinates as they swap.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/transpose.mp4",
+        "poster": "/tutorial-media/volume-v1/transpose.jpg",
+        "duration": 9.966667,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    },
+    {
+      "id": "output",
+      "title": "Check the actual output",
+      "line": 8,
+      "kind": "output",
+      "occurrence": 0,
+      "duration_ms": 5000,
+      "caption": "This is the text Python actually printed. Compare the columns here with the animated transpose. Switch to Visualizer to inspect any value or layer yourself.",
+      "insight": "The same result, written out by Python.",
+      "media": {
+        "renderer": "manim",
+        "src": "/tutorial-media/volume-v1/output.mp4",
+        "poster": "/tutorial-media/volume-v1/output.jpg",
+        "duration": 10.0,
+        "source_sha256": "604fa1e013bca78afa15f8fffac6716c7ffab2be0e6051a5b5c2618eba3f1b71"
+      }
+    }
+  ],
+  "codeFile": "volume.py"
+}
