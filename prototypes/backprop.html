@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change one weight. What happens to the loss? | ForgetCode</title>
+<style>
+:root{font:17px/1.55 system-ui,sans-serif;color:#172f35;background:#faf9f4}
+body{margin:0}main{max-width:760px;margin:auto;padding:2rem 1rem 4rem}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.04;margin:.45rem 0 1rem}
+h2{font-size:1.3rem}p{max-width:65ch} .kicker{font-weight:750;color:#335950}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.6rem;padding:0;list-style:none}
+.cards li{padding:.65rem;background:#fff;border:1px solid #9bada8;border-radius:.6rem}
+.cards strong,.cards small{display:block}.cards strong{font-size:1.55rem}
+section{padding:1rem;border-radius:1rem;background:#e9f3ed}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:750;margin-bottom:.5rem}
+button,label.choice{font:inherit;color:inherit;border:1px solid #487267;background:white;border-radius:.5rem;padding:.55rem .8rem;min-height:44px}
+label.choice{display:inline-flex;align-items:center;gap:.4rem;margin:.15rem .15rem .15rem 0;box-sizing:border-box}
+button{cursor:pointer;background:#1e5547;color:white;margin:.2rem 0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #984a13;outline-offset:3px}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:1rem 0;font-size:.88rem}
+.path span{padding:.35rem .55rem;background:white;border-radius:.45rem;border:1px solid #9bada8}
+.path .active{background:#1e5547;color:white;border-color:#1e5547}
+pre{overflow:auto;background:#173b36;color:#f1faf6;padding:1rem;border-radius:.65rem;font-size:.88rem}
+output{display:block;margin:.65rem 0;font-weight:650}.trace{overflow-wrap:anywhere}.trace strong{color:#1e5547}
+</style>
+<main>
+<p class="kicker">FORGETCODE · BACKPROPAGATION</p>
+<h1>Change one weight. What happens to the loss?</h1>
+<p>Training has to decide <strong>which weight to change, and in which direction</strong>. The loss tells us how wrong the prediction was. The gradient tells us how sensitive that loss is to each weight.</p>
+<p>This tiny model sees the number <strong>2</strong>. The correct answer is <strong>1</strong>. Here’s how its first guess travels through the model:</p>
+<ol class="cards" aria-label="Calculation before the change">
+<li>Input <strong>2</strong><small>The number we feed in</small></li>
+<li>Hidden value <strong>1</strong><small>2 × 1 − 1. ReLU leaves positive values alone.</small></li>
+<li>Prediction <strong>3</strong><small>Hidden value 1 × output weight 3</small></li>
+<li>Loss <strong>4</strong><small>(Prediction 3 − target 1)²</small></li>
+</ol>
+<section aria-labelledby="try">
+<h2 id="try">Make a prediction</h2>
+<fieldset><legend>Increase just one weight by 0.01</legend>
+<label class="choice"><input type="radio" name="weight" value="hidden" checked> First weight: 1 → 1.01</label>
+<label class="choice"><input type="radio" name="weight" value="output"> Last weight: 3 → 3.01</label>
+</fieldset>
+<p>Will the loss rise, fall, or stay the same? Which change will have the bigger effect?</p>
+<button id="reveal" type="button">Show what changes</button>
+<output id="change" aria-live="polite"></output>
+<div id="trace" class="trace" hidden>
+<div class="path" aria-label="Prediction path">
+<span>Input 2</span><b aria-hidden="true">→</b><span id="firstWeight">First weight</span><b aria-hidden="true">→</b><span>ReLU</span><b aria-hidden="true">→</b><span id="lastWeight">Last weight</span><b aria-hidden="true">→</b><span>Prediction</span>
+</div>
+<ol class="cards" id="values" aria-label="Calculation after the change"></ol>
+<p id="explain"></p>
+</div>
+<noscript><p>First weight: loss rises from 4 to 4.2436. Last weight: loss rises to 4.0401. The first weight affects the hidden value before the last weight multiplies it by 3.</p></noscript>
+</section>
+<h2>Why the first weight has more influence</h2>
+<p>When the first weight rises by 0.01, the input of 2 makes that a 0.02 increase at the hidden unit. The last weight of 3 turns that into a 0.06 increase at the prediction. If we only change the last weight, the hidden value is still 1, so the prediction rises by just 0.01.</p>
+<details><summary>Now see the gradient calculation</summary>
+<p>At the starting prediction of 3, the slope of squared error is 2 × (3 − 1) = 4. Backpropagation multiplies that slope by the local slopes along each path:</p>
+<ul><li><strong>First weight:</strong> 4 × 3 × 1 × 2 = 24. Here 1 is the slope of ReLU at a positive input.</li><li><strong>Last weight:</strong> 4 × 1 = 4. Here 1 is the hidden value the weight multiplies.</li></ul>
+<p>Both gradients are positive, so a small <em>decrease</em> in either weight reduces the loss at this starting point. The slopes predict a +0.24 and +0.04 change for the increases above. The actual changes are slightly larger because squared loss curves.</p>
+</details>
+<h2>Check it with PyTorch</h2>
+<p>Both weights start at the same values as the example. <code>backward()</code> fills in a separate gradient for each one. It does not change the weights.</p>
+<pre tabindex="0"><code>import torch
+
+w1 = torch.tensor(1.0, requires_grad=True)
+w2 = torch.tensor(3.0, requires_grad=True)
+hidden = torch.relu(2 * w1 - 1)
+prediction = w2 * hidden
+loss = (prediction - 1).square()
+loss.backward()
+
+print(w1.grad.item(), w2.grad.item())  # 24.0 4.0</code></pre>
+</main>
+<script type="module">
+import {experiment} from './backprop.mjs';
+const get=id=>document.getElementById(id);
+document.querySelectorAll('input[name=weight]').forEach(el=>el.addEventListener('change',()=>{
+  get('trace').hidden=true;
+  get('change').textContent='';
+}));
+get('reveal').addEventListener('click',()=>{
+  const layer=document.querySelector('input[name=weight]:checked').value;
+  const {before,next,gradient}=experiment(layer,layer==='hidden'?1.01:3.01);
+  get('change').textContent='Loss rose by '+(next.loss-before.loss).toFixed(4)+'.';
+  get('values').innerHTML=[['Hidden value',next.h.toFixed(2)],['Prediction',next.prediction.toFixed(2)],['Loss',next.loss.toFixed(4)]].map(([label,value])=>'<li>'+label+'<strong>'+value+'</strong></li>').join('');
+  get('explain').textContent='At the starting point this weight has a gradient of '+gradient+'.';
+  get('firstWeight').textContent=layer==='hidden'?'First weight: 1 → 1.01':'First weight: 1 (unchanged)';
+  get('lastWeight').textContent=layer==='output'?'Last weight: 3 → 3.01':'Last weight: 3 (unchanged)';
+  get('firstWeight').classList.toggle('active',layer==='hidden');
+  get('lastWeight').classList.toggle('active',layer==='output');
+  get('trace').hidden=false;
+});
+</script>
+</html>

@@ -9,8 +9,9 @@
       if(!id.test(article.id)||ids.has(article.id)||typeof article.title!=='string'||!Array.isArray(article.blocks)||!article.blocks.length||!['notebook','article'].includes(article.kind))throw Error('Invalid article.');
       ids.add(article.id);
       for(const block of article.blocks){
-        if(!['paragraph','heading','callout','formula','diagram','player','references','video'].includes(block.type))throw Error('Unknown article block.');
+        if(!['paragraph','heading','callout','formula','diagram','player','references','video','code'].includes(block.type))throw Error('Unknown article block.');
         if(block.type==='video')validateVideo(block.media);
+        if(block.type==='code'&&(!id.test(block.language)||typeof block.text!=='string'||!block.text.trim()||typeof block.title!=='string'||typeof block.caption!=='string'))throw Error('Invalid article code block.');
         if(block.type==='player'){
           if(Boolean(block.lesson)===Boolean(block.sample))throw Error('A player needs exactly one lesson or sample.');
           if(block.lesson&&!lessonIds.includes(block.lesson))throw Error('Article references an unknown lesson.');
