@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {"api/**/*.js": {"maxDuration": 60, "includeFiles": "lib/*.json"}},
+  "redirects": [
+    {"source": "/c/188-fibonacci-series-using-recursion", "destination": "/learn/fibonacci-recursion/", "permanent": true}
+  ],
   "rewrites": [
     {"source": "/player", "destination": "/player.html"},
     {"source": "/playground", "destination": "/player.html"},

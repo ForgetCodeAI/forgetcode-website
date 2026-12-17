@@ -85,8 +85,12 @@ export async function writeLearnPages(out,template,articles){
   }));
   const shapeDir=resolve(out,'learn','pytorch-linear-shape-debugger');
   await mkdir(shapeDir,{recursive:true});
-  const allRoutes=['/',learnRoute,backpropRoute,logitsRoute,shapeRoute,...extra.map(({route})=>route)];
+  const fibDir=resolve(out,'learn','fibonacci-recursion');
+  await mkdir(fibDir,{recursive:true});
+  const allRoutes=['/','/learn/fibonacci-recursion/',learnRoute,backpropRoute,logitsRoute,shapeRoute,...extra.map(({route})=>route)];
   await Promise.all([
+    ...[['fibonacci-trace.html','index.html'],['fibonacci-trace.mjs','fibonacci-trace.mjs']].map(([source,target])=>
+      readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(fibDir,target),body))),
     ...[['linear-shape.html','index.html'],['linear-shape.mjs','linear-shape.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(shapeDir,target),body))),
     writeFile(resolve(out,'index.html'),home),
