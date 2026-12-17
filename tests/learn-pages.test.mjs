@@ -1,0 +1,47 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {parseArticle} from '../scripts/build-site.mjs';
+import {writeLearnPages} from '../scripts/learn-pages.mjs';
+
+test('cross-entropy entry contains meaningful HTML without JS and links to the existing reader',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-learn-'));
+  try {
+    const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,[article]);
+    const [homepage,html,sitemap,robots]=await Promise.all([
+      'index.html','learn/cross-entropy/index.html','sitemap.xml','robots.txt'
+    ].map(path=>readFile(join(dir,path),'utf8')));
+    assert.match(homepage,/href="\/learn\/cross-entropy\/"/);
+    assert.match(html,/<link rel="canonical" href="https:\/\/forgetcode\.com\/learn\/cross-entropy\/"/);
+    assert.match(html,/<article id="staticArticle"[^>]*><h1>Cross-entropy/);
+    assert.match(html,/<table class="ce-table">/);
+    assert.match(html,/80%[\s\S]*60%[\s\S]*40%/);
+    assert.match(html,/F\.cross_entropy/);
+    assert.match(html,/href="\/#home"/);
+    assert.match(sitemap,/https:\/\/forgetcode\.com\/learn\/cross-entropy\//);
+    assert.match(robots,/Sitemap: https:\/\/forgetcode\.com\/sitemap\.xml/);
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});
+
+test('the backprop lesson has a shareable route, working module path, and readable fallback',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-backprop-'));
+  try {
+    const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,[article]);
+    const [homepage,html,script,sitemap]=await Promise.all([
+      'index.html','learn/backpropagation/index.html','learn/backpropagation/backprop.mjs','sitemap.xml'
+    ].map(path=>readFile(join(dir,path),'utf8')));
+    assert.match(homepage,/href="\/learn\/backpropagation\/"/);
+    assert.match(html,/rel="canonical" href="https:\/\/forgetcode\.com\/learn\/backpropagation\/"/);
+    assert.match(html,/<noscript>.*4\.2436.*4\.0401/);
+    assert.match(html,/loss\.backward\(\)/);
+    assert.match(html,/from '\.\/backprop\.mjs'/);
+    assert.equal(script,await readFile(new URL('../prototypes/backprop.mjs',import.meta.url),'utf8'));
+    assert.match(sitemap,/https:\/\/forgetcode\.com\/learn\/backpropagation\//);
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});

@@ -183,3 +183,51 @@ body{background:#fff}
  .collection-view #collectionHeading{font-size:32px}
  .collection-view #collectionDescription p{font-size:16px}
 }
+
+/* Cross-entropy: keep the readout outside the plot so changes never cover labels. */
+.entropy-demo{padding:18px clamp(12px,4vw,28px) 0}
+.entropy-controls{display:grid;gap:10px;color:#344b5a;font-size:14px}
+.entropy-controls label{display:grid;gap:8px;font-weight:600}
+.entropy-controls input{width:100%;margin:0;min-height:28px;accent-color:#326b91}
+.entropy-controls output{line-height:1.5;font-variant-numeric:tabular-nums}
+.entropy-bars{display:flex;height:8px;border-radius:10px;overflow:hidden;margin:12px 0;background:#e1e7ea}
+.entropy-cat{background:#326b91}.entropy-dog{background:#b8ccd9}
+.entropy-demo svg{display:block;width:100%;max-width:490px;margin:0 auto}
+
+.ce-figure{padding:18px clamp(12px,4vw,24px) 0;background:#f8fafb;border-color:#e1e8ec;color:#263b49}
+.ce-title{font-weight:700;font-size:16px;margin-bottom:14px}
+.ce-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,16px)}
+.ce-photos>div,.ce-tie>div:first-child{text-align:center}
+.ce-photos svg,.ce-tie svg{display:block;width:100%;height:auto}
+.ce-photos b,.ce-tie>div:first-child b{display:block;margin-top:7px;font-size:13px}
+.ce-photos span{display:block;color:#566a78;margin-top:3px;font-size:11px}
+.ce-tie{display:grid;grid-template-columns:minmax(60px,1fr) minmax(0,2fr);align-items:center;gap:clamp(10px,4vw,26px)}
+.ce-estimates{display:grid;gap:14px;font-size:13px}
+.ce-estimates>div>div:first-child,.ce-estimates small{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.ce-estimates span{color:#566a78}
+.ce-bar{background:#e5e3ee;border-radius:12px;overflow:hidden;margin:5px 0;height:12px}
+.ce-bar i{display:block;background:#487698;height:100%;border-radius:12px 0 0 12px}
+.ce-estimates small strong{color:#245477}
+.ce-table{width:100%;border-collapse:separate;border-spacing:3px;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
+.ce-table th{font-weight:600}
+.ce-table thead th{padding:7px}
+.ce-table td,.ce-table tbody th{padding:8px clamp(3px,1.3vw,10px);border-radius:6px;background:#edf0f2}
+.ce-table tbody th{text-align:left}
+.ce-table small{display:block;font-size:11px;margin-top:3px;font-weight:400}
+.ce-table .ce-picked{background:#d9eef2;color:#16475b;font-weight:700;box-shadow:inset 0 0 0 1px #a6ccd6}
+.ce-cost{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:14px}
+.ce-cost li{padding:8px 4px;border-bottom:1px solid #dce6ea;display:grid;grid-template-columns:1fr .7fr 1.25fr .65fr;align-items:center;gap:5px}
+.ce-calc{color:#5a6876;white-space:nowrap}
+.ce-cost li b,.ce-average>b{text-align:right;color:#205871;font-variant-numeric:tabular-nums}
+.ce-average{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 4px;font-size:13px}
+.ce-average span{margin-left:auto;text-align:right;color:#566a78}
+.ce-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.ce-compare>div{border-radius:8px;padding:10px 6px;background:#e3eff2;display:grid;gap:4px;font-size:13px}
+.ce-compare>div+div{background:#ece9f3}
+.ce-compare strong{font-size:26px;font-variant-numeric:tabular-nums}
+
+.article-code{margin-top:25px;margin-bottom:32px}
+.article-code>div{padding:11px 14px;background:#e6eef3;color:#304955;border-radius:8px 8px 0 0;font:600 13px/1.4 var(--sans)}
+.article-code pre{margin:0;padding:13px 14px;max-width:100%;overflow-x:auto;background:#f3f7f9;color:#203b4d;border-radius:0 0 8px 8px}
+.article-code pre code{background:none;padding:0;white-space:pre;font:13px/1.55 var(--mono)}
+.article-code figcaption{margin-top:9px}

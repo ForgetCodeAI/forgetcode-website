@@ -5,7 +5,70 @@ const rich=text=>escapeHTML(text).replace(/`([^`]+)`/g,'<code>$1</code>').replac
 const safeURL=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:'#';}catch{return '#';}};
 let library,current,homeQuery='';
 const linkFor=article=>current.mode==='collection'?`#collection/${current.collection.id}/${article}`:`#article/${article}`;
+const entropyX=p=>46+330*p;
+const entropyY=p=>158-29*Math.min(4.60517,-Math.log(p));
+function entropyDiagram(caption){
+  const curve=Array.from({length:100},(_,i)=>{
+    const p=(i+1)/100;return `${entropyX(p).toFixed(2)},${entropyY(p).toFixed(2)}`;
+  }).join(' ');
+  return `<figure class="article-diagram entropy-demo">
+    <div class="entropy-controls"><label>Model’s probability of cat <input type="range" min="1" max="100" value="80" aria-label="Model’s probability of cat"></label><output aria-live="polite"></output></div>
+    <div class="entropy-bars" aria-hidden="true"><span class="entropy-cat"></span><span class="entropy-dog"></span></div>
+    <svg viewBox="0 0 400 210" role="img" aria-label="Negative log loss starts high near zero probability and falls smoothly to zero at one hundred percent">
+      <g fill="none" stroke="#d5e0e6"><path d="M46 14V158H376M46 100H376M46 42H376"/><path stroke-dasharray="4 4" d="M211 14V158"/></g>
+      <g fill="#445768" font-size="13"><text x="34" y="162" text-anchor="end">0</text><text x="34" y="104" text-anchor="end">2</text><text x="34" y="46" text-anchor="end">4</text><text x="46" y="177" text-anchor="middle">0%</text><text x="211" y="177" text-anchor="middle">50%</text><text x="376" y="177" text-anchor="middle">100%</text><text x="15" y="13">Loss</text><text x="211" y="202" text-anchor="middle">Probability of the true label</text></g>
+      <polyline points="${curve}" fill="none" stroke="#326b91" stroke-width="2.5"/>
+      <circle r="6" fill="#326b91" stroke="white" stroke-width="2"/>
+    </svg>
+    <figcaption>${escapeHTML(caption)}</figcaption>
+  </figure>`;
+}
+function mountEntropy(figure){
+  const slider=figure.querySelector('input'), output=figure.querySelector('output'), dot=figure.querySelector('circle');
+  const update=()=>{
+    const cat=Number(slider.value), prob=cat/100, loss=(-Math.log(prob)||0).toFixed(3);
+    const guess=cat===50?'tie':cat>50?'cat':'dog';
+    slider.setAttribute('aria-valuetext',`${cat}% cat`);
+    output.textContent=`Cat ${cat}% · Dog ${100-cat}% | Top guess: ${guess} | Loss: −ln(${prob.toFixed(2)}) = ${loss}`;
+    figure.querySelector('.entropy-cat').style.width=cat+'%';
+    figure.querySelector('.entropy-dog').style.width=(100-cat)+'%';
+    dot.setAttribute('cx',entropyX(prob));dot.setAttribute('cy',entropyY(prob));
+  };
+  slider.addEventListener('input',update);update();
+}
+const cePets=[
+  {name:'Ginger cat',label:'Cat',id:'ginger',a:[80,20],b:[95,5]},
+  {name:'Floppy-eared dog',label:'Dog',id:'dog',a:[40,60],b:[5,95]},
+  {name:'Striped cat',label:'Cat',id:'tabby',a:[40,60],b:[5,95]}
+];
+const ceTrue=(pet,model)=>pet[model][pet.label==='Cat'?0:1];
+const ceLoss=p=>-Math.log(p/100);
+const ceAverage=model=>cePets.reduce((sum,pet)=>sum+ceLoss(ceTrue(pet,model)),0)/cePets.length;
+function cePetArt(pet){
+  const {id}=pet;
+  const bg={ginger:'#f9e6ce',dog:'#dceae5',tabby:'#e2e7f6'}[id];
+  const fur={ginger:'#edaa65',dog:'#dcb293',tabby:'#a6aed0'}[id];
+  const line='#39354a';
+  const face=id==='dog'
+    ? '<path d="M34 27C18 19 14 39 21 62q9 12 18-10m55-25c16-8 20 12 13 35q-9 12-18-10" fill="#855c50"/><path d="M41 61q23-14 46 0v8q-23 21-46 0Z" fill="#f9e6ce"/>'
+    : '<path d="M35 47 28 17q0-4 4-3l23 19m38 14 7-30q0-4-4-3L73 33" fill="'+fur+'" stroke="'+line+'" stroke-width="2.5" stroke-linejoin="round"/><path d="m35 24 4 15 10-5m44-10-4 15-10-5" fill="#dd8f9a"/>';
+  const catDetails=id==='dog'?'':(id==='tabby'?'<path d="m54 38 3 8m7-10v9m10-7-3 8m-34 5 7 2m47-2-7 2" fill="none" stroke="#67729c" stroke-width="3" stroke-linecap="round"/>':'')+'<path d="M45 63 32 60m13 8-13 2m51-7 13-3m-13 8 13 2" fill="none" stroke="#514254" stroke-width="1.4" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 128 106" aria-hidden="true" focusable="false"><rect width="128" height="106" rx="14" fill="'+bg+'"/><circle cx="65" cy="54" r="39" fill="#fff" opacity=".34"/><path d="M32 98c2-15 13-23 32-23s30 8 32 23" fill="'+fur+'"/>'+(id==='dog'?'':face)+'<path d="M32 54c0-14 13-24 32-24s32 10 32 24v10c0 13-14 23-32 23S32 77 32 64Z" fill="'+fur+'" stroke="'+line+'" stroke-width="2"/>'+(id==='dog'?face:'')+catDetails+'<g fill="'+line+'"><ellipse cx="50" cy="54" rx="3.3" ry="4.4"/><ellipse cx="78" cy="54" rx="3.3" ry="4.4"/><path d="M59 61q5-3 10 0-1 5-5 5t-5-5Z"/></g><path d="M56 69q4 6 8 0 4 6 8 0" fill="none" stroke="'+line+'" stroke-width="1.8" stroke-linecap="round"/></svg>';
+}
+function ceFigure(kind,caption){
+  const shell=(title,html)=>'<figure class="article-diagram ce-figure"><div class="ce-title">'+title+'</div>'+html+'<figcaption>'+escapeHTML(caption)+'</figcaption></figure>';
+  if(kind==='ce-photos')return shell('The answer key','<div class="ce-photos">'+cePets.map((p,i)=>'<div>'+cePetArt(p)+'<b>'+p.name+'</b><span>Photo '+(i+1)+' · '+p.label+'</span></div>').join('')+'</div>');
+  if(kind==='ce-tie'){
+    const p=cePets[2];
+    return shell('One cat. Two wrong guesses.','<div class="ce-tie"><div>'+cePetArt(p)+'<b>Actual: Cat</b></div><div class="ce-estimates">'+['a','b'].map(m=>'<div><div><b>Model '+m.toUpperCase()+'</b><span>Guessed Dog</span></div><div class="ce-bar" aria-hidden="true"><i style="width:'+p[m][0]+'%"></i></div><small><strong>Cat '+p[m][0]+'%</strong><span>Dog '+p[m][1]+'%</span></small></div>').join('')+'</div></div>');
+  }
+  if(kind==='ce-pick')return shell('Model A’s prediction table','<table class="ce-table"><thead><tr><th scope="col">Photo</th><th scope="col">Cat</th><th scope="col">Dog</th></tr></thead><tbody>'+cePets.map((p,i)=>'<tr><th scope="row"><strong>'+(i+1)+'. '+p.label+'</strong><small>'+p.name+'</small></th>'+p.a.map((v,j)=>'<td'+(p.label===['Cat','Dog'][j]?' class="ce-picked"':'')+'>'+v+'%'+(p.label===['Cat','Dog'][j]?'<small>✓ Pick this</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+  if(kind==='ce-cost')return shell('From each picked probability to one penalty','<ol class="ce-cost">'+cePets.map((p,i)=>{const q=ceTrue(p,'a');return '<li><strong>'+(i+1)+'. '+p.label+'</strong><span>'+q+'%</span><span class="ce-calc">−ln('+String(q/100).padEnd(4,'0')+')</span><b>'+ceLoss(q).toFixed(3)+'</b></li>';}).join('')+'</ol><div class="ce-average"><strong>Add, then divide by 3</strong><span>Average loss</span><b>'+ceAverage('a').toFixed(3)+'</b></div>');
+  return shell('What accuracy missed','<div class="ce-compare">'+['a','b'].map(m=>'<div><b>Model '+m.toUpperCase()+'</b><span>2 of 3 correct</span><strong>'+ceAverage(m).toFixed(2)+'</strong><small>Average loss</small></div>').join('')+'</div>');
+}
 function diagram(kind,caption){
+  if(['ce-photos','ce-tie','ce-pick','ce-cost','ce-compare'].includes(kind))return ceFigure(kind,caption);
+  if(kind==='cross-entropy')return entropyDiagram(caption);
   if(kind==='towers')return `<figure class="article-diagram towers-diagram"><div class="tower-path"><span>Image features</span><b>↓</b><strong>Image encoder<br><small>+ projection</small></strong><b>↓</b><span class="embedding">image vector <i>u</i></span></div><div class="tower-path"><span>Text tokens</span><b>↓</b><strong>Text encoder<br><small>+ projection</small></strong><b>↓</b><span class="embedding">text vector <i>v</i></span></div><div class="shared-space">normalize → compare directions → learn from pairs</div><figcaption>${escapeHTML(caption)}</figcaption></figure>`;
   return `<figure class="article-diagram pairs-diagram"><div class="pair-axis">CAPTIONS</div><div class="pair-grid"><span></span>${[0,1,2].map(j=>`<span>text ${j}</span>`).join('')}${[0,1,2].map(i=>`<span>image ${i}</span>${[0,1,2].map(j=>`<b class="${i===j?'positive':''}">${i===j?'match':'·'}</b>`).join('')}`).join('')}</div><figcaption>${escapeHTML(caption)}</figcaption></figure>`;
 }
@@ -17,6 +80,7 @@ function blockHTML(block,index,articleId){
     case 'diagram':return `<div class="prose">${diagram(block.kind,block.caption)}</div>`;
     case 'callout':return `<aside class="article-callout prose"><h3>${escapeHTML(block.title)}</h3><p>${rich(block.text)}</p></aside>`;
     case 'player':return `<section class="article-player" aria-label="${escapeHTML(block.title)}"><div class="embed-heading"><span>EXPLORE THE CODE</span><span>Live Python · pause to inspect</span></div><tensor-player ${block.lesson?`lesson="${escapeHTML(block.lesson)}"`:`sample="${escapeHTML(block.sample)}"`} title="${escapeHTML(block.title)}"></tensor-player><p class="embed-caption">${block.lesson?'The explanation is authored. Every displayed tensor value comes from execution.':'Run the code, then select a line to inspect its actual values.'}</p></section>`;
+    case 'code':return '<figure class="article-code prose"><div>'+escapeHTML(block.title)+'</div><pre tabindex="0" aria-label="'+escapeHTML(block.language)+' code example"><code>'+escapeHTML(block.text)+'</code></pre><figcaption>'+escapeHTML(block.caption)+'</figcaption></figure>';
     case 'video':return videoHTML(block.media);
     case 'references':return `<section class="article-references prose"><div class="references-heading"><h3>Sources & further reading</h3><span>${block.items.length} references</span></div><div class="reference-links">${block.items.map(item=>{const [title,...description]=item.title.split(' · '),isCode=item.url.includes('github.com/');return `<a href="${safeURL(item.url)}" target="_blank" rel="noopener"><span class="reference-icon">${LensIcons.svg(isCode?'code':'document')}</span><span class="reference-copy"><strong>${escapeHTML(title)}</strong><small>${escapeHTML(description.join(' · '))}</small></span>${LensIcons.svg('external')}</a>`;}).join('')}</div></section>`;
   }
@@ -25,7 +89,7 @@ function videoHTML(media){return ArticleVideoMedia.validMedia(media)?`<article-v
 function pauseArticle(section){section.querySelectorAll('tensor-player').forEach(p=>p.pause());}
 function leaveWatchMode(){document.body.classList.remove('watch-mode');document.querySelectorAll('[data-read]').forEach(b=>b.setAttribute('aria-pressed','true'));document.querySelectorAll('[data-watch]').forEach(b=>b.setAttribute('aria-pressed','false'));}
 function topicNavigation(article){
-  if(!current.collection)return `<nav class="article-navigation independent-navigation" aria-label="Topic navigation"><a class="previous-topic" href="#home">${LensIcons.svg('arrowLeft')}<span><strong>Explore more topics</strong></span></a></nav>`;
+  if(!current.collection)return `<nav class="article-navigation independent-navigation" aria-label="Topic navigation"><a class="previous-topic" href="${$('staticArticle')?'/#home':'#home'}">${LensIcons.svg('arrowLeft')}<span><strong>Explore more topics</strong></span></a></nav>`;
   const index=current.articles.indexOf(article.id),previous=library.articles.find(a=>a.id===current.articles[index-1]),next=library.articles.find(a=>a.id===current.articles[index+1]);
   return `<nav class="article-navigation" aria-label="Previous and next topics">${previous?`<a class="previous-topic" href="${linkFor(previous.id)}">${LensIcons.svg('arrowLeft')}<span><small>Previous</small><strong>${escapeHTML(previous.title)}</strong></span></a>`:'<span></span>'}${next?`<a class="next-topic" href="${linkFor(next.id)}"><span><small>Up next · ${next.minutes} min read</small><strong>${escapeHTML(next.title)}</strong></span><span class="next-arrow">${LensIcons.svg('arrowRight')}</span></a>`:`<button class="next-topic" data-overview><span><small>Collection complete</small><strong>Back to all topics</strong></span><span class="next-arrow">${LensIcons.svg('arrowRight')}</span></button>`}</nav>`;
 }
@@ -42,6 +106,7 @@ function mountArticle(section,article){
   const body=section.querySelector('.topic-body');if(body.dataset.loaded)return;
   const standalone=section.classList.contains('article-shell'),controls=standalone?$('collectionHeader'):body;
   body.innerHTML=articleContent(article,standalone);body.dataset.loaded='true';
+  body.querySelectorAll('.entropy-demo').forEach(mountEntropy);
   const read=controls.querySelector('[data-read]');
   if(read)read.onclick=()=>{pauseArticle(section);leaveWatchMode();(standalone?$('collectionHeader'):section).scrollIntoView({behavior:'smooth',block:'start'});};
   const watch=controls.querySelector('[data-watch]');
@@ -72,6 +137,7 @@ function topicFormat(article){
 const homePreviews={
   'tensor-shapes':{title:'Slicing & reshaping',description:'Follow the values. Change the shape.',art:'shape'},
   convolution:{title:'Convolution',description:'See what a sliding window sees.',art:'convolution'},
+  'cross-entropy':{title:'Cross-entropy',description:'See how probability becomes a training loss.',art:'cross-entropy'},
   gradients:{title:'Gradients',description:'Follow the slope back to the input.',art:'gradient'},
   broadcasting:{title:'Broadcasting & top-k',description:'Expand a row. Find what matters.',art:'broadcast'}
 };
@@ -86,6 +152,7 @@ function topicArtwork(kind){
   else if(kind==='clip')art='<rect x="17" y="12" width="57" height="44" rx="9" fill="#d9e9f2"/><path d="m27 45 12-15 9 9 7-8 10 14" fill="none" stroke="#7198ae" stroke-width="2"/><circle cx="58" cy="24" r="4" fill="#9ab9ca"/><rect x="145" y="12" width="57" height="44" rx="9" fill="#dce7dc"/><path d="M156 25h34m-34 9h25m-25 9h30" stroke="#84a28a" stroke-width="2" stroke-linecap="round"/><path d="M46 62q0 18 43 18m85-18q0 18-43 18" fill="none" stroke="#a2b7c2" stroke-width="1.5"/><circle cx="101" cy="80" r="6" fill="#7ba1b8"/><circle cx="119" cy="80" r="6" fill="#94b399"/>';
   else if(kind==='pairs')art=Array.from({length:16},(_,i)=>cell(60+i%4*24,Math.floor(i/4)*24,i%5===0?'✓':'·',i%5===0?'#b9d4c2':'#edf2f5',i%5===0?'#3d6850':'#9aafbd')).join('');
   else if(kind==='paper')art='<rect x="65" y="-2" width="89" height="96" rx="7" fill="#f4f6f7" stroke="#d6e0e5"/><path d="M81 16h42M81 26h56M81 36h51M81 70h56M81 80h39" stroke="#a2b7c2" stroke-width="3" stroke-linecap="round"/><rect x="81" y="47" width="22" height="13" rx="3" fill="#d0e2ed"/><rect x="116" y="47" width="22" height="13" rx="3" fill="#d5e5d7"/><path d="M104 53h10" stroke="#9bb2be" stroke-width="1.5"/>';
+  else if(kind==='cross-entropy')art='<path d="M38 4v79h150" fill="none" stroke="#d4dce1" stroke-width="1.5"/><path d="M44 10C59 40 88 65 182 80" fill="none" stroke="#759bb4" stroke-width="2.5"/><circle cx="92" cy="62" r="5" fill="#3e7397"/>';
   else if(kind==='loss')art=[.1,.8,.9].map((v,i)=>cell(23,5+i*27,v,'#e5edf2','#63869b')).join('')+'<path d="M61 17Q89 17 98 43M61 43h37M61 71Q89 71 98 43m0 0h29m-6-5 6 5-6 5" fill="none" stroke="#9aaeb9" stroke-width="1.5"/><rect x="144" y="22" width="54" height="42" rx="9" fill="#e1ecdf"/><text x="171" y="49" text-anchor="middle" fill="#648563" font-size="15">0.6</text>';
   else art='<path d="m75 22-22 21 22 21m60-42 22 21-22 21m-21-49-15 56" fill="none" stroke="#a2b7c2" stroke-width="3" stroke-linecap="round"/>';
   return `<svg class="topic-artwork" viewBox="0 -8 220 108" aria-hidden="true" focusable="false" font-family="ui-monospace,monospace">${art}</svg>`;
@@ -96,19 +163,21 @@ function renderHomeResults(){
   $('collectionCards').innerHTML=result.collections.map(c=>`<section class="directory-collection"><a class="collection-cover" href="#collection/${c.id}"><span class="collection-kicker">A collection in ${c.articles.length} chapters</span><h3>${escapeHTML(c.title)}</h3><p>${c.id==='clip'?'Two worlds.<br>One shared language.':escapeHTML(c.description)}</p>${topicArtwork(c.id)}</a><ol>${c.articles.map(id=>{const a=library.articles.find(a=>a.id===id);return `<li><a href="#collection/${c.id}/${a.id}">${escapeHTML(a.title.replace(/\.$/,''))}${LensIcons.svg('arrowRight')}</a></li>`;}).join('')}</ol><a class="collection-start" href="#collection/${c.id}">Explore collection ${LensIcons.svg('arrowRight')}</a></section>`).join('');
   $('homeResultCount').textContent=homeQuery?`${result.articles.length} ${result.articles.length===1?'topic':'topics'} found`:'';
   $('clearSearch').hidden=!homeQuery;
-  $('articleRows').innerHTML=result.articles.map(a=>{const preview=homePreviews[a.id];return `<a class="directory-topic" href="#article/${a.id}">${topicArtwork(preview?.art)}<div class="directory-topic-copy"><h3>${escapeHTML(preview?.title||a.title.replace(/\.$/,''))}</h3><p>${escapeHTML(preview?.description||a.subtitle)}</p></div><div class="directory-topic-meta"><span>${topicFormat(a)} <span aria-hidden="true">·</span> ${a.minutes} min</span><span class="directory-topic-arrow">${LensIcons.svg('arrowRight')}</span></div></a>`;}).join('')||'<div class="search-empty"><h3>No matching topics.</h3><p>Try slicing, gradients, convolution, or broadcasting.</p><button id="resetSearch">Show all topics</button></div>';
+  $('articleRows').innerHTML=result.articles.map(a=>{const preview=homePreviews[a.id];return `<a class="directory-topic" href="${a.id==='cross-entropy'&&$('staticDirectory')?'/learn/cross-entropy/':'#article/'+a.id}">${topicArtwork(preview?.art)}<div class="directory-topic-copy"><h3>${escapeHTML(preview?.title||a.title.replace(/\.$/,''))}</h3><p>${escapeHTML(preview?.description||a.subtitle)}</p></div><div class="directory-topic-meta"><span>${topicFormat(a)} <span aria-hidden="true">·</span> ${a.minutes} min</span><span class="directory-topic-arrow">${LensIcons.svg('arrowRight')}</span></div></a>`;}).join('')||'<div class="search-empty"><h3>No matching topics.</h3><p>Try slicing, gradients, convolution, or broadcasting.</p><button id="resetSearch">Show all topics</button></div>';
   $('resetSearch')?.addEventListener('click',()=>{homeQuery='';$('librarySearch').value='';renderHomeResults();$('librarySearch').focus();});
 }
 function renderHome(){
   document.title='Forget Code · Topics and collections';
-  $('homePage').innerHTML=`<div class="directory-heading"><div><h1>See what the code is doing.</h1><p>Small programs. Ideas you can explore.</p></div><div class="library-search directory-search"><label class="visually-hidden" for="librarySearch">Search topics and collections</label><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="librarySearch" type="search" placeholder="Find a topic" autocomplete="off" value="${escapeHTML(homeQuery)}"><button id="clearSearch" aria-label="Clear search" hidden>×</button></div></div><div class="home-directory"><section class="directory-topics" aria-labelledby="homeArticlesTitle"><div class="directory-section-heading"><h2 id="homeArticlesTitle">One idea at a time.</h2><span id="homeResultCount" aria-live="polite"></span></div><div id="articleRows"></div></section><aside class="directory-aside" aria-label="Collections"><section id="homeCollections"><div class="directory-section-heading"><h2>The bigger picture.</h2></div><div id="collectionCards"></div></section></aside></div><a class="directory-playground" href="/playground"><span class="playground-thumbnail">${LensIcons.svg('code')}</span><span class="playground-copy"><strong>Python playground</strong><span>Your code. Every value, visible.</span></span><span class="playground-open">${LensIcons.svg('arrowRight')}</span></a>`;
+  $('homePage').innerHTML=`<div class="directory-heading"><div><h1>See what the code is doing.</h1><p>Small programs. Ideas you can explore.</p></div><div class="library-search directory-search"><label class="visually-hidden" for="librarySearch">Search topics and collections</label><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="librarySearch" type="search" placeholder="Find a topic" autocomplete="off" value="${escapeHTML(homeQuery)}"><button id="clearSearch" aria-label="Clear search" hidden>×</button></div></div><div class="home-directory"><section class="directory-topics" aria-labelledby="homeArticlesTitle"><div class="directory-section-heading"><h2 id="homeArticlesTitle">One idea at a time.</h2><span id="homeResultCount" aria-live="polite"></span></div><div id="articleRows"></div></section><aside class="directory-aside" aria-label="Collections"><section id="homeCollections"><div class="directory-section-heading"><h2>The bigger picture.</h2></div><div id="collectionCards"></div></section></aside></div>${$('staticDirectory')?'<a class="directory-playground" href="/learn/backpropagation/"><span class="playground-thumbnail">'+LensIcons.svg('code')+'</span><span class="playground-copy"><strong>Backpropagation: Change one weight</strong><span>Predict what happens to the loss, then check.</span></span><span class="playground-open">'+LensIcons.svg('arrowRight')+'</span></a>':''}<a class="directory-playground" href="/playground"><span class="playground-thumbnail">${LensIcons.svg('code')}</span><span class="playground-copy"><strong>Python playground</strong><span>Your code. Every value, visible.</span></span><span class="playground-open">${LensIcons.svg('arrowRight')}</span></a>`;
   renderHomeResults();
   $('librarySearch').oninput=e=>{homeQuery=e.target.value;renderHomeResults();};
   $('clearSearch').onclick=()=>{homeQuery='';$('librarySearch').value='';renderHomeResults();$('librarySearch').focus();};
 }
 function render(){
-  const next=ArticleLibrary.resolve(library,location.hash);
-  if(location.hash!==next.canonical)history.replaceState(null,'',next.canonical);
+  const entry=$('staticArticle')?.dataset.articleId;
+  const route=location.hash||(entry?'#article/'+entry:'');
+  const next=ArticleLibrary.resolve(library,route);
+  if(!entry&&location.hash!==next.canonical)history.replaceState(null,'',next.canonical);
   $('readerError').hidden=!next.missing;$('readerError').textContent=next.missing?'That page is not available. Browse the library below.':'';
   if(current?.mode==='collection'&&next.mode==='collection'&&current.collection.id===next.collection.id){
     if(next.article)openArticle(next.article.id);else showOverview({navigate:false});return;
@@ -124,7 +193,7 @@ function render(){
   if(current.mode==='home'){renderHome();window.scrollTo({top:0});return;}
   const {article,collection,articles,mode}=current;
   const collectionCrumb=collection?'<span>/</span>'+(mode==='article'?`<a href="#collection/${collection.id}">${escapeHTML(collection.title)}</a>`:`<span>${escapeHTML(collection.title)}</span>`):'';
-  $('readingBreadcrumb').innerHTML=collection&&mode==='article'?`<a href="#home">Home</a>${collectionCrumb}`:`<a href="#home">${LensIcons.svg('arrowLeft')}All topics</a>`;
+  $('readingBreadcrumb').innerHTML=collection&&mode==='article'?`<a href="#home">Home</a>${collectionCrumb}`:`<a href="${$('staticArticle')?'/#home':'#home'}">${LensIcons.svg('arrowLeft')}All topics</a>`;
   if(mode==='article'){
     document.title=article.title+' · Forget Code';
     $('collectionHeader').innerHTML=`<div class="article-heading article-intro"><h1>${escapeHTML(article.title)}</h1><p class="article-deck">${escapeHTML(article.subtitle)}</p></div>`;
@@ -144,4 +213,4 @@ window.addEventListener('hashchange',()=>{if(library)render();});
 document.addEventListener('player-progress',event=>{if(event.detail.playing){document.querySelectorAll('article-video').forEach(video=>video.pause());const topic=event.target.closest('.topic-accordion');if(topic&&!topic.open){event.target.pause();return;}document.querySelectorAll('tensor-player').forEach(p=>{if(p!==event.target)p.pause();});}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){document.querySelectorAll('tensor-player').forEach(p=>p.pause());document.querySelectorAll('article-video').forEach(video=>video.pause());}});
 document.addEventListener('article-video-play',event=>{document.querySelectorAll('tensor-player').forEach(p=>p.pause());document.querySelectorAll('article-video').forEach(video=>{if(video!==event.target)video.pause();});});
-(async()=>{try{const [data,manifest]=await Promise.all([fetch('/library.json').then(r=>r.json()),fetch('/tutorials.json').then(r=>r.json())]);library=ArticleLibrary.validate(data,manifest.tutorials.map(t=>t.id));if(!location.hash)history.replaceState(null,'','#'+data.default);render();}catch(error){$('readerError').hidden=false;$('readerError').textContent=error.message;}})();
+(async()=>{try{const [data,manifest]=await Promise.all([fetch('/library.json').then(r=>r.json()),fetch('/tutorials.json').then(r=>r.json())]);library=ArticleLibrary.validate(data,manifest.tutorials.map(t=>t.id));if(!location.hash&&!$('staticArticle'))history.replaceState(null,'','#'+data.default);render();for(const id of ['staticArticle','staticDirectory']){const fallback=$(id);if(fallback)fallback.hidden=true;}}catch(error){$('readerError').hidden=false;$('readerError').textContent=error.message;}})();

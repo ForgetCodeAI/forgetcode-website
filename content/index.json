@@ -9,6 +9,7 @@
     "tensor-shapes",
     "convolution",
     "gradients",
+    "cross-entropy",
     "broadcasting"
   ],
   "collections": [

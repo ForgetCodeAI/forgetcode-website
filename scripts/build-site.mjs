@@ -2,6 +2,7 @@ import {readFile,writeFile,mkdir,cp,rm} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {writeLearnPages} from './learn-pages.mjs';
 
 export function parseArticle(source) {
   const match=source.match(/^---\n([\s\S]*?)\n---\n/);
@@ -45,10 +46,9 @@ export async function build(root=process.cwd()) {
   await cp(resolve(root,'tensor_lens/static'),out,{recursive:true});
   // The local server maps the player and reader to different URLs.
   await cp(resolve(out,'index.html'),resolve(out,'player.html'));
-  await cp(resolve(out,'reader.html'),resolve(out,'index.html'));
+  await writeLearnPages(out,await readFile(resolve(out,'reader.html'),'utf8'),articles);
   await writeFile(resolve(out,'library.json'),JSON.stringify(library));
   await writeFile(resolve(out,'tutorials.json'),JSON.stringify({version:1,tutorials}));
-  await writeFile(resolve(out,'robots.txt'),'User-agent: *\nAllow: /\n');
   await mkdir(resolve(root,'lib'),{recursive:true});
   const modules=['__init__','server','worker','inspection','lesson','runtime_trace','motion','formatting','speech','cloud_gateway'];
   const files=await Promise.all(modules.map(async name=>({path:`tensor_lens/${name}.py`,content:await readFile(resolve(root,`tensor_lens/${name}.py`),'utf8')})));
