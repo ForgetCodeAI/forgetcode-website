@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teradata: Convert Columns into Rows with UNPIVOT | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/teradata-unpivot/">
+<meta name="description" content="Turn wide Teradata columns into labeled rows with UNPIVOT or UNION ALL. See what happens to NULLs, then copy the worked SQL.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:49rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#b9c6ff}h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.15;margin:.5rem 0}h2{font-size:1.25rem;margin:1.6rem 0 .4rem}.kicker{color:#a5f0d7;font-weight:700;margin:1.5rem 0 .25rem}.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.85rem;margin:1.2rem 0}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:700;margin-bottom:.25rem}th,td{border:1px solid #586981;padding:.4rem .55rem;text-align:left}.card,pre{background:#1b2940;border:1px solid #586981;border-radius:10px;padding:.85rem}pre{overflow:auto;margin:.55rem 0 1rem}label{display:flex;align-items:center;gap:.5rem;min-height:44px}input{width:1.2rem;height:1.2rem;accent-color:#90e7c6}p{margin:.6rem 0}[hidden]{display:none!important}:focus-visible{outline:3px solid #95e6ce;outline-offset:3px}.move{color:#a5f0d7}
+</style>
+<main>
+<nav aria-label="Lesson navigation"><a href="/">Forget Code</a></nav>
+<p class="kicker">SQL · Teradata</p>
+<h1>Convert columns into rows</h1>
+<p>Two quarter columns become one <code>quarter_name</code> column and one <code>sales</code> column. The store stays the same; the old column name becomes a value you can group on.</p>
+<div class="tables">
+ <div class="card"><table><caption>Before · quarterly_sales</caption><thead><tr><th scope="col">Store</th><th scope="col">Q1</th><th scope="col">Q2</th></tr></thead><tbody><tr><th scope="row">A</th><td class="move">10</td><td>12</td></tr><tr><th scope="row">B</th><td>6</td><td>NULL</td></tr></tbody></table></div>
+ <div class="card"><table><caption>After · one row per store and quarter</caption><thead><tr><th scope="col">Store</th><th scope="col">Quarter</th><th scope="col">Sales</th></tr></thead><tbody><tr><td>A</td><td class="move">Q1</td><td class="move">10</td></tr><tr><td>A</td><td>Q2</td><td>12</td></tr><tr><td>B</td><td>Q1</td><td>6</td></tr><tr id="missing-quarter"><td>B</td><td>Q2</td><td>NULL</td></tr></tbody></table></div>
+</div>
+<div id="controls" hidden><label><input type="checkbox" id="include-nulls" checked> Keep the row with NULL sales</label><p id="row-count" aria-live="polite">4 rows: 2 stores × 2 quarters.</p></div>
+<p>Before: B has a Q2 column with no value. After: keep the B/Q2 row if you need to show the missing quarter. Hiding that row does not turn its sales into zero.</p>
+<h2>Teradata Vantage SQL</h2>
+<pre tabindex="0"><code id="teradata-sql">SELECT store_id, quarter_name, sales
+FROM quarterly_sales
+UNPIVOT INCLUDE NULLS (
+  sales FOR quarter_name IN (q1 AS 'Q1', q2 AS 'Q2')
+) AS quarters
+ORDER BY store_id, quarter_name;</code></pre>
+<p>Use <code>EXCLUDE NULLS</code> to skip rows whose unpivoted sales value is missing. This is the Teradata Vantage <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_VMware/SQL-Functions-Expressions-and-Predicates/Aggregate-Functions/UNPIVOT/UNPIVOT-Function-Syntax">UNPIVOT syntax</a>.</p>
+<h2>Portable fallback: UNION ALL</h2>
+<p>Each SELECT does one column. <code>UNION ALL</code> stacks the rows without removing duplicates.</p>
+<pre tabindex="0"><code id="portable-sql">SELECT store_id, 'Q1' AS quarter_name, q1 AS sales
+FROM quarterly_sales
+UNION ALL
+SELECT store_id, 'Q2' AS quarter_name, q2 AS sales
+FROM quarterly_sales
+ORDER BY store_id, quarter_name;</code></pre>
+<p>To drop missing sales in the fallback, add <code>WHERE q1 IS NOT NULL</code> and <code>WHERE q2 IS NOT NULL</code> to their respective SELECT statements.</p>
+<p><strong>Going the other way?</strong> If Q1 and Q2 are already values in a row and you want separate columns, use <code>PIVOT</code> (or conditional aggregation). That is a different operation. <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_VMware/SQL-Functions-Expressions-and-Predicates/Aggregate-Functions/PIVOT/Examples/Example-Using-TD_UNPIVOT-or-UNPIVOT-as-a-Source-to-PIVOT">See Teradata’s PIVOT example.</a></p>
+</main>
+<script>
+const by=id=>document.getElementById(id);
+const include=by('include-nulls'), dialect=by('teradata-sql'), fallback=by('portable-sql');
+const keepSql=dialect.textContent, keepFallback=fallback.textContent;
+function update(){
+  by('missing-quarter').hidden=!include.checked;
+  by('row-count').textContent=include.checked?'4 rows: 2 stores × 2 quarters.':'3 rows: B/Q2 is omitted.';
+  dialect.textContent=include.checked?keepSql:keepSql.replace('INCLUDE NULLS','EXCLUDE NULLS');
+  fallback.textContent=include.checked?keepFallback:keepFallback
+    .replace('FROM quarterly_sales\nUNION ALL','FROM quarterly_sales\nWHERE q1 IS NOT NULL\nUNION ALL')
+    .replace('FROM quarterly_sales\nORDER BY','FROM quarterly_sales\nWHERE q2 IS NOT NULL\nORDER BY');
+}
+include.addEventListener('change',update);
+by('controls').hidden=false;
+update();
+</script>
+</html>
