@@ -2,6 +2,21 @@
 
 Read an idea, play its explanation, and inspect real Python/Torch values beside the code.
 
+## Try it
+
+**Does `x.flatten(1)` fix this PyTorch error?** It depends on what the remaining axes mean:
+
+| Input to `nn.Linear` | Try the diagnosis | What to check |
+| --- | --- | --- |
+| Two 28×28 images, one prediction per image | [Open the image example](https://forgetcode.com/learn/pytorch-linear-shape-debugger/#case=56,28,784,10;2,28,28) | Flattening makes 784 features per image, matching the layer. |
+| Two sequences of 24 tokens, one prediction per token | [Open the token example](https://forgetcode.com/learn/pytorch-linear-shape-debugger/#case=48,64,128,3;2,24,64) | Flattening merges the token axis and still doesn’t fit the layer. |
+
+Paste your own `mat1 and mat2 shapes cannot be multiplied` error into the [shape debugger](https://forgetcode.com/learn/pytorch-linear-shape-debugger/). It runs in your browser. A diagnosis link shares dimensions only, not your traceback or code.
+
+If those checks miss a common case, [open an issue](https://github.com/ForgetCodeAI/forgetcode-website/issues/new) with the two matrix shapes and the output shape you expected. Use made-up dimensions if yours are sensitive, and leave out private paths and source code.
+
+More visual walkthroughs: [Cross-entropy with PyTorch](https://forgetcode.com/learn/cross-entropy/) · [Fibonacci recursion in C](https://forgetcode.com/learn/fibonacci-recursion/).
+
 ## Content and hosting
 
 The website is deployed on Vercel. Articles are authored in `content/articles/*.md`; collections and authored animation/narration timelines are JSON, and lesson programs are `.py` files. `npm run build` compiles this content into the static reader. See [content/README.md](content/README.md) for authoring.
