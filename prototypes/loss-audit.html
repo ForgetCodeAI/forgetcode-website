@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://forgetcode.com/learn/pytorch-validation-loss-auditor/">
 <meta name="description" content="Compare two checkpoints. Paste batch counts and mean losses to see whether averaging batch means changes which checkpoint wins.">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:48rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac7ff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.1}h2{font-size:1.25rem;margin-top:0}code,textarea{font:1em/1.35 ui-monospace,monospace}button,textarea{color:inherit;font-size:1rem;border:1px solid #8293b2;border-radius:8px;padding:.65rem}button{background:#274363;cursor:pointer;min-height:44px}button[type=submit]{background:#adf4dc;color:#141f20;font-weight:750}:focus-visible{outline:3px solid #adf4dc;outline-offset:3px}textarea{background:#101827;display:block;width:100%;min-height:6rem;margin:.6rem 0}label{font-weight:700}.card{background:#1b2940;border:1px solid #596c88;border-radius:12px;padding:1rem;margin:1rem 0}.sub{color:#c9d5eb}.kicker{font-weight:700;color:#adf4dc}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.meter{background:#101827;border-radius:8px;overflow:hidden;display:flex;height:1.25rem}.large,.small{height:100%}.large{background:#93dbc6}.small{background:#ffa770}.key{font-weight:700}.large-key{color:#adf4dc}.small-key{color:#ffc59b}table{width:100%;border-collapse:collapse;table-layout:fixed}caption{text-align:left;font-weight:750}th,td{border-bottom:1px solid #62738a;padding:.45rem;text-align:left;overflow-wrap:anywhere}.result{font-weight:750}.error{color:#ffc59b}pre{overflow-x:auto;background:#101827;border-radius:8px;padding:.8rem;margin-bottom:.5rem}summary{cursor:pointer;font-weight:750}
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:48rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac7ff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.1}h2{font-size:1.25rem;margin-top:0}code,textarea{font:1em/1.35 ui-monospace,monospace}button,textarea{color:inherit;font-size:1rem;border:1px solid #8293b2;border-radius:8px;padding:.65rem}button{background:#274363;cursor:pointer;min-height:44px}button[type=submit]{background:#adf4dc;color:#141f20;font-weight:750}:focus-visible{outline:3px solid #adf4dc;outline-offset:3px}textarea{background:#101827;display:block;width:100%;min-height:6rem;margin:.6rem 0}label{font-weight:700}.card{background:#1b2940;border:1px solid #596c88;border-radius:12px;padding:1rem;margin:1rem 0}.sub{color:#c9d5eb}.kicker{font-weight:700;color:#adf4dc}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.meter{background:#101827;border-radius:8px;overflow:hidden;display:flex;height:1.25rem}.large,.small{height:100%}.large{background:#93dbc6}.small{background:#ffa770}.key{font-weight:700}.large-key{color:#adf4dc}.small-key{color:#ffc59b}table{width:100%;border-collapse:collapse;table-layout:fixed}caption{text-align:left;font-weight:750}th,td{border-bottom:1px solid #62738a;padding:.45rem;text-align:left;overflow-wrap:anywhere}.result{font-weight:750}.error{color:#ffc59b}pre{overflow-x:auto;background:#101827;border-radius:8px;padding:.8rem;margin-bottom:.5rem}summary{cursor:pointer;font-weight:750}.pad-row{background:#24334b}.pad-pick{color:#adf4dc}.pad-table{font-size:.9rem}.pad-table th,.pad-table td{padding:.35rem .25rem}.pad-choices summary{padding:.55rem 0}
 </style>
 <main>
 <nav><a href="/learn/cross-entropy/">← Cross-entropy lesson</a></nav>
@@ -61,6 +61,33 @@ with torch.no_grad():
 validation_loss = total_loss / n_targets if n_targets else None</code></pre>
 </details>
 <p class="sub">Count only the targets used by the loss. For next-token prediction, count the valid <em>shifted</em> labels. With class-weighted cross-entropy, the denominator is the sum of the selected class weights; this tool does not handle that case. This compares logged metrics, not backward passes or distributed gradient scaling.</p>
+</section>
+<section class="card" id="ignore-index" aria-labelledby="pad-title">
+<h2 id="pad-title">Does ignoring PAD remove a row or a column?</h2>
+<p>Suppose a model sees two real tokens and one padding token. Its output has three classes. Predict what <code>ignore_index=2</code> will skip, then compare.</p>
+<table class="pad-table"><caption>One token per row, one possible prediction per column</caption>
+<thead><tr><th scope="col">True label</th><th scope="col">A (0)</th><th scope="col">B (1)</th><th scope="col">PAD (2)</th></tr></thead>
+<tbody>
+<tr><th scope="row">A</th><td><strong class="pad-pick">20%</strong></td><td>30%</td><td>50%</td></tr>
+<tr class="pad-row"><th scope="row">PAD</th><td>10%</td><td>20%</td><td><strong>70%</strong></td></tr>
+<tr><th scope="row">B</th><td>50%</td><td><strong class="pad-pick">40%</strong></td><td>10%</td></tr>
+</tbody></table>
+<div class="pad-choices">
+<details><summary>Skip the PAD row</summary><p><strong>This is what PyTorch does.</strong> The middle row contributes no loss and is left out of the count. The real tokens still use 20% and 40%, because PAD is still one of the model’s possible predictions. <code>[−ln(.20) − ln(.40)] / 2 ≈ 1.2629</code>.</p><p>Replacing the middle loss with zero and dividing by three instead would give <strong>0.8419</strong>. That’s why averaging the output of <code>reduction="none"</code> directly can be wrong.</p></details>
+<details><summary>Remove PAD as a possible prediction</summary><p><strong>This changes the model’s output space.</strong> After skipping the middle row, remove the PAD column from the logits and normalize again. The first target goes from 20% to 20/50 = 40%; the last goes from 40% to 40/90 ≈ 44.44%. The loss is now <strong>0.8636</strong>. That is a different task, not what <code>ignore_index</code> does.</p></details>
+<details><summary>Check both numbers in PyTorch</summary><pre><code>import torch
+import torch.nn.functional as F
+
+p = torch.tensor([[.2, .3, .5], [.1, .2, .7], [.5, .4, .1]])
+y = torch.tensor([0, 2, 1])
+# log(p) supplies logits that reproduce this example’s probabilities.
+keep = y != 2
+print(F.cross_entropy(p.log(), y, ignore_index=2).item())  # 1.2629
+per_token = F.cross_entropy(p.log(), y, ignore_index=2, reduction="none")
+print(per_token.mean().item())  # 0.8419: wrong denominator
+print(F.cross_entropy(p[keep, :2].log(), y[keep]).item())  # 0.8636</code></pre></details>
+</div>
+<p class="sub">A loss mask decides which labels count. An attention mask controls which positions the model can attend to; it does not set the loss mask. If no targets are valid, the mean is undefined. See the <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">PyTorch loss definition</a>.</p>
 </section>
 <p class="sub">Numbers stay in your browser. References: <a href="https://discuss.pytorch.org/t/on-running-loss-and-average-loss/107890">PyTorch discussion on average loss</a> · <a href="https://huggingface.co/docs/transformers/grad_accumulation">Transformers guidance on valid target counts</a>.</p>
 </main>
