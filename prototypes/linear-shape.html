@@ -17,9 +17,10 @@
 <textarea id="err" rows="2" spellcheck="false" maxlength="3000" required>RuntimeError: mat1 and mat2 shapes cannot be multiplied (56x28 and 784x10)</textarea>
 <label for="shape">Input shape before the linear layer <span class="muted">(optional)</span></label>
 <input id="shape" value="2, 28, 28" spellcheck="false" maxlength="150" aria-describedby="shape-help">
-<p id="shape-help" class="muted">Include the batch dimension first for this comparison. The tool runs in your browser; it doesn’t upload your input.</p>
+<p id="shape-help" class="muted">Enter the exact shape. Don’t add a batch dimension unless your tensor already has one. The tool runs in your browser; it doesn’t upload your input.</p>
 <button type="submit">Check shapes</button>
-<button type="button" id="image">Image batch example</button>
+<button type="button" id="image">Image batch</button>
+<button type="button" id="single-image">Single image</button>
 <button type="button" id="tokens">Token example</button>
 </form>
 <section class="card" aria-labelledby="report" aria-live="polite">
@@ -29,7 +30,7 @@
 <p id="problem" class="error" hidden></p>
 <div id="paths" hidden>
 <h2>Choose the output you actually want</h2>
-<ul><li id="keep"></li><li id="flat"></li></ul>
+<ul><li id="keep"></li><li id="flat"></li><li id="single" hidden></li></ul>
 </div>
 </section>
 <section class="card" aria-labelledby="share">
@@ -48,7 +49,7 @@
 <script type="module">
 import {diagnose,compareShape,caseFragment,readCase} from './linear-shape.mjs';
 const by=id=>document.getElementById(id);
-const show=xs=>'('+xs.join(', ')+')';
+const show=xs=>'('+xs.join(', ')+(xs.length===1?',':'')+')';
 function render(){
   resetLink();
   const math=by('math'), reason=by('reason'), problem=by('problem'), paths=by('paths');
@@ -67,11 +68,15 @@ function render(){
     const s=compareShape(by('err').value,by('shape').value);
     by('keep').textContent='Keep each position: nn.Linear('+e.actual+', '+e.outputs+') would produce '+show(s.keepsAxes)+'. Use this if you want a prediction for every row or token. This changes the layer, not its existing weights.';
     by('flat').textContent='One prediction per batch item: x.flatten(1) gives '+show(s.flattensTo)+'. '+(s.flattenFits?'That fits the current layer and gives '+show(s.flattenOutput)+'.':'That still does not fit this layer. A layer for that flattened representation would need '+s.features+' input features.');
+    const single=by('single');
+    single.hidden=!s.singleItemFits;
+    single.textContent=s.singleItemFits?'If this is one image with no batch axis: x.flatten() gives '+show([e.expected])+', and the current layer gives '+show([e.outputs])+'. Use x.reshape(1, -1) instead if later layers need a batch axis; the linear output will be '+show([1,e.outputs])+'. Don’t flatten across multiple examples.':'';
     paths.hidden=false;
   }catch(e){problem.textContent=e.message;problem.hidden=false;}
 }
 function use(a,b){by('err').value='RuntimeError: mat1 and mat2 shapes cannot be multiplied '+a;by('shape').value=b;render();}
 by('image').onclick=()=>use('(56x28 and 784x10)','2, 28, 28');
+by('single-image').onclick=()=>use('(28x28 and 784x128)','28, 28');
 by('tokens').onclick=()=>use('(48x64 and 128x3)','2, 24, 64');
 by('form').onsubmit=e=>{e.preventDefault();render();};
 function resetLink(){
