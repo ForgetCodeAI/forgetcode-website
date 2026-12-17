@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fibonacci Recursion in C: Calls vs. Stack Space | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/fibonacci-recursion/">
+<meta name="description" content="Step through recursive Fibonacci in C. Watch stack frames appear and disappear, then compare the same input with memoization.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:52rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac9ff}h1{font-size:clamp(1.9rem,6vw,3.2rem);line-height:1.08;margin:.6rem 0}h2{margin:.25rem 0;font-size:1.25rem}p{margin:.65rem 0}.label,.eyebrow{color:#9be9ce;font-weight:700}.quiet{color:#c5d1e6}.card,pre{background:#1b2940;border:1px solid #62758e;border-radius:12px;padding:1rem;margin:1.25rem 0}pre{overflow:auto}button,select,input{font:inherit}button,select{min-height:44px;color:inherit;background:#284660;border:1px solid #92a9c6;border-radius:6px;padding:.4rem .7rem;margin:.25rem .25rem .25rem 0}button:disabled{opacity:.55}label{font-weight:700}input[type=range]{width:100%;min-height:44px;accent-color:#9be9ce}.stats{display:flex;gap:.8rem 1.4rem;flex-wrap:wrap}.stats strong{color:#9be9ce;font-size:1.35rem}.frames{display:flex;flex-wrap:wrap;gap:.45rem;padding:0;list-style:none;min-height:46px}.frames li{padding:.35rem .6rem;border:1px solid #92a9c6;border-radius:6px}.frames li:last-child{border:2px solid #9be9ce}.event{min-height:3.25rem}:focus-visible{outline:3px solid #9be9ce;outline-offset:3px}code{overflow-wrap:anywhere}
+</style>
+<main>
+<a href="/">← Forget Code</a>
+<p class="eyebrow">C · Interactive walkthrough</p>
+<h1>15 calls. Only 5 frames on the stack.</h1>
+<p>Run <code>fib(5)</code>. It calls the function 15 times, but most calls finish before the next branch starts. Step through it to see why <strong>work counts every call, while stack space counts only the deepest moment.</strong></p>
+<section class="card" aria-labelledby="controls">
+<h2 id="controls">Run Fibonacci</h2>
+<label for="n">Input n</label>
+<select id="n"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select>
+<label for="mode">Method</label>
+<select id="mode"><option value="plain">Recursive</option><option value="memo">Memoized</option></select>
+<p class="stats" id="totals" aria-live="polite"><span><strong>5</strong> result</span><span><strong>15</strong> total calls</span><span><strong>5</strong> peak frames</span></p>
+<label for="step">Execution timeline</label>
+<input id="step" type="range" min="0" max="30" value="0">
+<button type="button" id="previous">Previous event</button>
+<button type="button" id="next">Next event</button>
+<button type="button" id="peak">Jump to first deepest stack</button>
+<div id="state" aria-live="polite">
+<p id="event" class="event">Ready to call fib(5).</p>
+<p class="label">Live stack · oldest to newest</p>
+<ol id="stack" class="frames"><li>No active frames yet</li></ol>
+<p id="cache" hidden></p>
+</div>
+</section>
+<h2>Recursive Fibonacci in C</h2>
+<p><code>fib(n-1)</code> runs first in this version because it’s assigned on a separate line. Once it returns, only the parent call is still on the stack while the right branch runs.</p>
+<pre tabindex="0"><code id="c-example">#include &lt;stdio.h&gt;
+
+int fib(int n) {
+    if (n &lt; 2) return n;
+    int left = fib(n - 1);
+    int right = fib(n - 2);
+    return left + right;
+}
+
+int main(void) {
+    printf("%d\n", fib(5));
+    return 0;
+}</code></pre>
+<h2>What changes with memoization?</h2>
+<p>Switch to Memoized and look for “cache hit.” The first visit computes and stores each answer. Later visits reuse it and return without opening more recursive calls. For <code>n = 5</code> this trace drops from 15 calls to 9, including 3 cache hits. The deepest stack is still 5 frames.</p>
+<p><strong>Counting memory:</strong> Plain recursion takes O(n) auxiliary space <em>including</em> the call stack. If you measure heap allocations only, this code allocates none. Memoization also uses O(n) cache space. These statements assume fixed-width integers; the interactive example intentionally uses small inputs.</p>
+<p class="quiet">Further reading: <a href="https://www.cs.cornell.edu/courses/cs312/2004fa/lectures/rec17.html">Cornell’s explanation of recursive calls and memoization</a>.</p>
+</main>
+<script type="module">
+import {fibonacciTrace} from './fibonacci-trace.mjs';
+const by=id=>document.getElementById(id);
+let trace;
+function update() {
+  const i=Number(by('step').value);
+  const s=trace.steps[i];
+  by('previous').disabled=i===0;
+  by('next').disabled=i===trace.steps.length-1;
+  const label=s.type==='start'?'Ready to call fib('+by('n').value+').':s.type==='call'?'Enter fib('+s.n+').':s.type==='hit'?'Cache hit: fib('+s.n+') already equals '+s.value+'.':'Return '+s.value+' from fib('+s.n+').';
+  by('event').textContent='Event '+i+' of '+(trace.steps.length-1)+' · '+label+' '+s.stack.length+' live frames; '+s.calls+' calls so far.';
+  by('step').setAttribute('aria-valuetext',by('event').textContent);
+  by('stack').replaceChildren(...(s.stack.length?s.stack.map(k=>'fib('+k+')'):['No active frames']).map(text=>{
+    const li=document.createElement('li'); li.textContent=text; return li;
+  }));
+  by('cache').textContent=s.cached.length?'Cache: '+s.cached.map(([k,v])=>'fib('+k+') = '+v).join(' · ')+' · '+s.hits+' hits':'Cache is empty.';
+}
+function restart() {
+  const memo=by('mode').value==='memo';
+  trace=fibonacciTrace(Number(by('n').value),memo);
+  by('step').max=trace.steps.length-1;
+  by('step').value=0;
+  by('cache').hidden=!memo;
+  const stats=[[trace.value,'result'],[trace.calls,'total calls'],[trace.maxDepth,'peak frames']];
+  if(memo)stats.push([trace.hits,'cache hits']);
+  by('totals').replaceChildren(...stats.map(([v,label])=>{
+    const span=document.createElement('span'), strong=document.createElement('strong');
+    strong.textContent=String(v); span.append(strong,' '+label); return span;
+  }));
+  update();
+}
+by('n').onchange=by('mode').onchange=restart;
+by('step').oninput=update;
+by('previous').onclick=()=>{by('step').stepDown();update();};
+by('next').onclick=()=>{by('step').stepUp();update();};
+by('peak').onclick=()=>{by('step').value=trace.steps.findIndex(s=>s.stack.length===trace.maxDepth);update();};
+restart();
+</script>
+</html>
