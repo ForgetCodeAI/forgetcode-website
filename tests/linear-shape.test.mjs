@@ -25,3 +25,19 @@ test('reject stale input shape, matching matrices, and invalid dimensions',()=>{
   assert.throws(()=>diagnose('mat1 and mat2 shapes cannot be multiplied (56x28 and 28x10)'),/already match/);
   assert.throws(()=>diagnose('unrelated traceback'),/Paste/);
 });
+
+test('shared case round-trips dimensions only; no raw traceback',async()=>{
+  const {caseFragment,readCase}=await import('../prototypes/linear-shape.mjs');
+  const payload=caseFragment('File /private/model.py\n'+image,'[2,28,28]');
+  assert.equal(payload,'#case=56,28,784,10;2,28,28');
+  const decoded=readCase(payload);
+  assert.deepEqual(compareShape(decoded.error,decoded.shape).flattensTo,[2,784]);
+  assert.equal(readCase(caseFragment(image)).shape,'');
+});
+test('shared cases reject unrelated markup and inconsistent dimensions',async()=>{
+  const {caseFragment,readCase}=await import('../prototypes/linear-shape.mjs');
+  assert.throws(()=>readCase('#case=<script>'));
+  assert.throws(()=>readCase('#case=56,28,784,10;1,28,28'),/does not reproduce/);
+  assert.throws(()=>readCase('#case=56,28,28,10'),/already match/);
+  assert.throws(()=>caseFragment(image,'1,28,28'),/does not reproduce/);
+});
