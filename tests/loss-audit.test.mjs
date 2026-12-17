@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {readFile} from "node:fs/promises";
 import assert from 'node:assert/strict';
 import {auditLoss} from '../prototypes/loss-audit.mjs';
 const approx=(a,b)=>assert(Math.abs(a-b)<1e-12);
@@ -23,4 +24,15 @@ test('fully ignored batches do not enter either denominator',()=>{
 test('reject incomplete, unsafe, or nonnumeric values',()=>{
   for(const input of ['','count,A,B','4,.2','4,NaN,.2','4,.2,1e400','4,,.2','4,0x2,.1','0,.2,.3','1.5,.2,.3','9007199254740991,.2,.3\n2,.2,.3'])
     assert.throws(()=>auditLoss(input));
+});
+
+test('padding example separates the ignored row, the wrong divisor and the removed class',async()=>{
+  const page=await readFile(new URL('../prototypes/loss-audit.html',import.meta.url),'utf8');
+  const mean=(a,b)=>(-Math.log(a)-Math.log(b))/2;
+  for(const n of [mean(.2,.4),mean(.2,.4)*2/3,mean(.2/(.2+.3),.4/(.5+.4))]){
+    assert.ok(page.includes(n.toFixed(4)));
+  }
+  assert.match(page,/<tr class="pad-row"><th scope="row">PAD<\/th>/);
+  assert.match(page,/p\[keep, :2\]\.log\(\), y\[keep\]/);
+  assert.match(page,/id="ignore-index"[\s\S]+<summary>Skip the PAD row<\/summary>[\s\S]+<summary>Remove PAD as a possible prediction<\/summary>/);
 });
