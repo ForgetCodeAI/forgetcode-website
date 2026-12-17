@@ -89,6 +89,7 @@ print(F.cross_entropy(p[keep, :2].log(), y[keep]).item())  # 0.8636</code></pre>
 </div>
 <p class="sub">A loss mask decides which labels count. An attention mask controls which positions the model can attend to; it does not set the loss mask. If no targets are valid, the mean is undefined. See the <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">PyTorch loss definition</a>.</p>
 </section>
+<p><a href="./exercise.md" download>Download the five-minute checkpoint lab (Markdown)</a>. Try a fresh batch example before revealing the answer key.</p>
 <p class="sub">Numbers stay in your browser. References: <a href="https://discuss.pytorch.org/t/on-running-loss-and-average-loss/107890">PyTorch discussion on average loss</a> · <a href="https://huggingface.co/docs/transformers/grad_accumulation">Transformers guidance on valid target counts</a>.</p>
 </main>
 <script type="module">
