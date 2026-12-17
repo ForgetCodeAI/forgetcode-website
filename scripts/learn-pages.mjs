@@ -8,6 +8,29 @@ const safeURL=value=>{try{const url=new URL(value);return url.protocol==='https:
 export const learnRoute='/learn/cross-entropy/';
 export const backpropRoute='/learn/backpropagation/';
 export const logitsRoute='/learn/pytorch-cross-entropy-logits/';
+const discoverable={
+  convolution:{
+    title:'2D Convolution in PyTorch: Follow a 2×2 Kernel',
+    example:'A filter slides over a 5 × 5 grid. At the first window, the top-left value is 0 and the bottom-right is 6. With filter weights +1 and −1 in those corners (and zeros elsewhere), that window gives 0 − 6 = −6. Slide one column and it gives 1 − 7 = −6. A stride of one and no padding gives a 4 × 4 output.',
+    code:'image = torch.arange(25.).reshape(1, 1, 5, 5)\nkernel = torch.tensor([[[[1., 0.], [0., -1.]]]])\nprint(torch.nn.functional.conv2d(image, kernel).shape)  # [1, 1, 4, 4]'
+  },
+  gradients:{
+    title:'PyTorch Gradients: What Does x.grad Contain?',
+    example:'Start with x = 3 and y = x². A tiny increase in x changes y about six times as much. Calling backward on y records that slope, 6, in x.grad. It does not move x from 3. A training step is a separate operation that uses the gradient to update a weight.',
+    code:'x = torch.tensor(3.0, requires_grad=True)\n(x ** 2).backward()\nprint(x.grad)  # tensor(6.)'
+  },
+  broadcasting:{
+    title:'PyTorch Broadcasting: Add a Row to Every Row',
+    example:'Suppose one row is [1, 2, 3, 4] and the bias is [10, 20, 30, 40]. The result is [11, 22, 33, 44]. The same column-wise addition applies to each of the other rows. A matrix of shape (3, 4) plus a vector of shape (4,) still gives shape (3, 4).',
+    code:'scores = torch.zeros(3, 4)\nbias = torch.tensor([10, 20, 30, 40])\nprint((scores + bias).shape)  # torch.Size([3, 4])'
+  },
+  'tensor-shapes':{
+    title:'PyTorch Tensor Shapes: Slicing, Reshape and Transpose',
+    example:'Reshaping [0, 1, 2, 3, 4, 5] into shape (2, 3) makes rows [0, 1, 2] and [3, 4, 5]. Transpose swaps axes: the first column [0, 3] becomes the first row. That is not the same as reshaping the original vector to shape (3, 2), which starts with [0, 1].',
+    code:'x = torch.arange(6).reshape(2, 3)\nprint(x.T[0])  # tensor([0, 3])'
+  }
+};
+const staticRoute=id=>'/learn/'+id+'/';
 const backpropTitle='Backpropagation: Change One Weight, See the Loss';
 const backpropDescription='Predict how a weight change affects a tiny network, follow the numbers, and verify its gradients in PyTorch.';
 const probabilityTable=`<table class="ce-table"><caption>Model A: read the probability in the true class’s column</caption><thead><tr><th scope="col">Photo</th><th scope="col">Cat</th><th scope="col">Dog</th></tr></thead><tbody><tr><th scope="row">Ginger cat</th><td><strong>80%</strong></td><td>20%</td></tr><tr><th scope="row">Floppy-eared dog</th><td>40%</td><td><strong>60%</strong></td></tr><tr><th scope="row">Striped cat</th><td><strong>40%</strong></td><td>60%</td></tr></tbody></table>`;
@@ -29,7 +52,9 @@ const insert=(html,anchor,text)=>{if(!html.includes(anchor))throw Error('Missing
 export async function writeLearnPages(out,template,articles){
   const article=articles.find(a=>a.id==='cross-entropy');
   if(!article)throw Error('Missing the cross-entropy lesson.');
-  const entry='<section id="staticDirectory" class="prose" aria-label="Featured lessons"><h1>Read the idea. See the computation.</h1><p>Visual lessons for engineers.</p><p><a href="'+learnRoute+'">'+escapeHTML(article.title)+'</a></p><p><a href="'+backpropRoute+'">'+backpropTitle+'</a></p></section>';
+  const extra=articles.filter(a=>Object.hasOwn(discoverable,a.id)).map(article=>({article,...discoverable[article.id],route:staticRoute(article.id)}));
+  const catalogLinks=extra.map(({article,title,route})=>'<p><a data-learn-id="'+article.id+'" href="'+route+'">'+escapeHTML(title)+'</a></p>').join('');
+  const entry='<section id="staticDirectory" class="prose" aria-label="Featured lessons"><h1>Read the idea. See the computation.</h1><p>Visual lessons for engineers.</p><p><a data-learn-id="cross-entropy" href="'+learnRoute+'">'+escapeHTML(article.title)+'</a></p><p><a href="'+backpropRoute+'">'+backpropTitle+'</a></p>'+catalogLinks+'</section>';
   const home=insert(template,'<section id="homePage"',entry);
   const title='Cross-Entropy Loss: A Visual Guide with PyTorch | Forget Code';
   const description='See why accuracy is not enough, calculate cross-entropy from three illustrated predictions, and verify the result with PyTorch.';
@@ -48,6 +73,16 @@ export async function writeLearnPages(out,template,articles){
   const logitsDirectory=resolve(out,'learn','pytorch-cross-entropy-logits');
   const logits=await readFile(new URL('../prototypes/logits-check.html',import.meta.url),'utf8');
   await Promise.all([directory,backpropDirectory,logitsDirectory].map(path=>mkdir(path,{recursive:true})));
+  await Promise.all(extra.map(async ({article,title,example,code,route})=>{
+    const heading=escapeHTML(title+' | Forget Code'), canonical=origin+route;
+    const meta='<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+escapeHTML(article.subtitle)+'"><meta property="og:type" content="article"><meta property="og:title" content="'+heading+'"><meta property="og:description" content="'+escapeHTML(article.subtitle)+'"><meta property="og:url" content="'+canonical+'">';
+    const summary='<article id="staticArticle" class="prose" data-article-id="'+article.id+'"><h1>'+escapeHTML(title)+'</h1><p>'+escapeHTML(article.subtitle)+'</p><h2>A worked example</h2><p>'+escapeHTML(example)+'</p><figure class="article-code"><pre tabindex="0"><code>'+escapeHTML(code)+'</code></pre></figure>'+article.blocks.map(fallbackBlock).join('')+'<p><a href="/">Browse all Forget Code lessons</a></p></article>';
+    const page=insert(template.replace(/<title>[^<]*<\/title>/,'<title>'+heading+'</title>'+meta).replaceAll('href="#home"','href="/#home"'),'<section id="homePage"',summary);
+    const output=resolve(out,'learn',article.id);
+    await mkdir(output,{recursive:true});
+    await writeFile(resolve(output,'index.html'),page);
+  }));
+  const allRoutes=['/',learnRoute,backpropRoute,logitsRoute,...extra.map(({route})=>route)];
   await Promise.all([
     writeFile(resolve(out,'index.html'),home),
     writeFile(resolve(directory,'index.html'),lesson),
@@ -56,6 +91,6 @@ export async function writeLearnPages(out,template,articles){
     writeFile(resolve(logitsDirectory,'index.html'),logits),
     readFile(new URL('../prototypes/logits-check.mjs',import.meta.url),'utf8').then(source=>writeFile(resolve(logitsDirectory,'logits-check.mjs'),source)),
     writeFile(resolve(out,'robots.txt'),'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n'),
-    writeFile(resolve(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+origin+'/</loc></url><url><loc>'+origin+learnRoute+'</loc></url><url><loc>'+origin+backpropRoute+'</loc></url><url><loc>'+origin+logitsRoute+'</loc></url></urlset>\n')
+    writeFile(resolve(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+allRoutes.map(route=>'<url><loc>'+origin+route+'</loc></url>').join('')+'</urlset>\n')
   ]);
 }

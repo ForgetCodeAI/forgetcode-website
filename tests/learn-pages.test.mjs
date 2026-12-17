@@ -62,3 +62,26 @@ test('logits lab is indexable and links from the cross-entropy lesson',async()=>
     assert.ok(sitemap.includes('https://forgetcode.com/'+route));
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+test('four existing notebook lessons have crawlable standalone entry points',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-notebook-entry-'));
+  try {
+    const ids=['convolution','gradients','broadcasting','tensor-shapes'];
+    const articles=await Promise.all(['cross-entropy',...ids].map(async id=>
+      parseArticle(await readFile(new URL('../content/articles/'+id+'.md',import.meta.url),'utf8'))));
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,articles);
+    const home=await readFile(join(dir,'index.html'),'utf8');
+    const sitemap=await readFile(join(dir,'sitemap.xml'),'utf8');
+    for(const id of ids){
+      const route='/learn/'+id+'/';
+      const html=await readFile(join(dir,'learn',id,'index.html'),'utf8');
+      assert.ok(home.includes('data-learn-id="'+id+'" href="'+route+'"'));
+      assert.ok(sitemap.includes('<loc>https://forgetcode.com'+route+'</loc>'));
+      assert.ok(html.includes('rel="canonical" href="https://forgetcode.com'+route+'"'));
+      assert.ok(html.includes('data-article-id="'+id+'"'));
+      assert.ok(html.includes('<h2>A worked example</h2>'));
+      assert.ok(html.includes('src="/reader.js"'));
+    }
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});
