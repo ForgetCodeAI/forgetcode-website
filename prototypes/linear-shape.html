@@ -32,13 +32,25 @@
 <ul><li id="keep"></li><li id="flat"></li></ul>
 </div>
 </section>
+<section class="card" aria-labelledby="share">
+<h2 id="share">Share this diagnosis</h2>
+<p class="muted">The link contains the dimensions, not your traceback or code. Anyone with the link can see those dimensions.</p>
+<button type="button" id="make-link">Create diagnosis link</button>
+<div id="link-result" hidden>
+<label for="share-url">Diagnosis link</label>
+<input id="share-url" type="url" readonly>
+<button type="button" id="copy">Copy link</button>
+</div>
+<p id="share-status" class="muted" role="status"></p>
+</section>
 <p><strong>Rule of thumb:</strong> <code>nn.Linear</code> changes only the last axis. If you want one prediction per image, flattening non-batch axes can make sense. If you want one prediction per token, it usually doesn’t.</p>
 <p class="muted">Reference: <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html">PyTorch’s Linear documentation</a>.</p>
 <script type="module">
-import {diagnose,compareShape} from './linear-shape.mjs';
+import {diagnose,compareShape,caseFragment,readCase} from './linear-shape.mjs';
 const by=id=>document.getElementById(id);
 const show=xs=>'('+xs.join(', ')+')';
 function render(){
+  resetLink();
   const math=by('math'), reason=by('reason'), problem=by('problem'), paths=by('paths');
   math.replaceChildren(); reason.textContent=''; problem.hidden=true; paths.hidden=true;
   try {
@@ -62,7 +74,52 @@ function use(a,b){by('err').value='RuntimeError: mat1 and mat2 shapes cannot be 
 by('image').onclick=()=>use('(56x28 and 784x10)','2, 28, 28');
 by('tokens').onclick=()=>use('(48x64 and 128x3)','2, 24, 64');
 by('form').onsubmit=e=>{e.preventDefault();render();};
-render();
+function resetLink(){
+  by('link-result').hidden=true;
+  by('share-url').value='';
+  by('share-status').textContent='';
+}
+by('form').addEventListener('input',resetLink);
+by('make-link').onclick=()=>{
+  try {
+    const url=new URL(location.pathname,location.origin);
+    url.hash=caseFragment(by('err').value,by('shape').value);
+    by('share-url').value=url.href;
+    by('link-result').hidden=false;
+    by('share-url').focus();
+    by('share-url').select();
+    by('share-status').textContent='Link ready to copy.';
+  } catch(e) {
+    resetLink();
+    by('share-status').textContent=e.message;
+  }
+};
+by('copy').onclick=async()=>{
+  const value=by('share-url').value;
+  try {
+    await navigator.clipboard.writeText(value);
+    if(by('share-url').value===value)by('share-status').textContent='Diagnosis link copied.';
+  } catch {
+    if(by('share-url').value!==value)return;
+    by('share-url').focus();
+    by('share-url').select();
+    by('share-status').textContent='Copy the selected link.';
+  }
+};
+function load(){
+  let failed=false;
+  if(location.hash.startsWith('#case=')){
+    try {
+      const {error,shape}=readCase(location.hash);
+      by('err').value=error;
+      by('shape').value=shape;
+    } catch { failed=true; }
+  }
+  render();
+  if(failed)by('share-status').textContent='Could not open that diagnosis link.';
+}
+window.addEventListener('hashchange',load);
+load();
 </script>
 </main>
 </html>

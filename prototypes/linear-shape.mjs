@@ -18,3 +18,19 @@ export function compareShape(error, shape) {
   if(dims.at(-1)!==e.actual||prefix!==e.rows)throw Error('That input shape does not reproduce the first matrix in the error.');
   return {dims, features, keepsAxes:[...dims.slice(0,-1),e.outputs], flattensTo:[dims[0],features], flattenOutput:[dims[0],e.outputs], flattenFits:features===e.expected};
 }
+
+// Fragment only: no traceback, model names, file paths, or query parameters.
+export function caseFragment(error, shape='') {
+  const e=diagnose(error);
+  const dims=String(shape).trim()?compareShape(error,shape).dims:[];
+  return '#case='+[e.rows,e.actual,e.expected,e.outputs].join(',')+(dims.length?';'+dims.join(','):'');
+}
+
+export function readCase(fragment) {
+  if(typeof fragment!=='string'||fragment.length>230||!/^#case=\d+(,\d+){3}(;\d+(,\d+)+)?$/.test(fragment))throw Error('This diagnosis link is invalid.');
+  const [base,shape='']=fragment.slice(6).split(';');
+  const [a,b,c,d]=base.split(',');
+  const error='RuntimeError: mat1 and mat2 shapes cannot be multiplied ('+a+'x'+b+' and '+c+'x'+d+')';
+  caseFragment(error,shape);
+  return {error,shape:shape.replaceAll(',',', ')};
+}
