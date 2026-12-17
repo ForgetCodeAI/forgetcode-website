@@ -5,7 +5,8 @@
   "outputDirectory": "dist",
   "functions": {"api/**/*.js": {"maxDuration": 60, "includeFiles": "lib/*.json"}},
   "redirects": [
-    {"source": "/c/188-fibonacci-series-using-recursion", "destination": "/learn/fibonacci-recursion/", "permanent": true}
+    {"source": "/c/188-fibonacci-series-using-recursion", "destination": "/learn/fibonacci-recursion/", "permanent": true},
+    {"source": "/teradata/1294-converting-columns-into-rows", "destination": "/learn/teradata-unpivot/", "permanent": true}
   ],
   "rewrites": [
     {"source": "/player", "destination": "/player.html"},

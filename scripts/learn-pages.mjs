@@ -87,7 +87,7 @@ export async function writeLearnPages(out,template,articles){
   await mkdir(shapeDir,{recursive:true});
   const fibDir=resolve(out,'learn','fibonacci-recursion');
   await mkdir(fibDir,{recursive:true});
-  const allRoutes=['/','/learn/fibonacci-recursion/',learnRoute,backpropRoute,logitsRoute,shapeRoute,...extra.map(({route})=>route)];
+  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/',learnRoute,backpropRoute,logitsRoute,shapeRoute,...extra.map(({route})=>route)];
   await Promise.all([
     ...[['fibonacci-trace.html','index.html'],['fibonacci-trace.mjs','fibonacci-trace.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(fibDir,target),body))),
