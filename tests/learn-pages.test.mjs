@@ -45,3 +45,20 @@ test('the backprop lesson has a shareable route, working module path, and readab
     assert.match(sitemap,/https:\/\/forgetcode\.com\/learn\/backpropagation\//);
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+test('logits lab is indexable and links from the cross-entropy lesson',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-logits-'));
+  try {
+    const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,[article]);
+    const route='learn/pytorch-cross-entropy-logits/';
+    const [lab,module,articleHtml,sitemap]=await Promise.all([route+'index.html',route+'logits-check.mjs','learn/cross-entropy/index.html','sitemap.xml'].map(path=>readFile(join(dir,path),'utf8')));
+    assert.ok(lab.includes('https://forgetcode.com/'+route));
+    assert.ok(lab.includes("from './logits-check.mjs'"));
+    assert.ok(lab.includes('0.3412'));
+    assert.ok(module.includes('export function compare'));
+    assert.ok(articleHtml.includes('href="/'+route+'"'));
+    assert.ok(sitemap.includes('https://forgetcode.com/'+route));
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});
