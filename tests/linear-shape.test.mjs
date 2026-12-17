@@ -41,3 +41,16 @@ test('shared cases reject unrelated markup and inconsistent dimensions',async()=
   assert.throws(()=>readCase('#case=56,28,28,10'),/already match/);
   assert.throws(()=>caseFragment(image,'1,28,28'),/does not reproduce/);
 });
+
+test('single image uses all pixels without pretending its first axis is batch',async()=>{
+  const {caseFragment,readCase}=await import('../prototypes/linear-shape.mjs');
+  const raw='mat1 and mat2 shapes cannot be multiplied (28x28 and 784x128)';
+  const {error,shape}=readCase(caseFragment(raw,'28,28'));
+  const single=compareShape(error,shape);
+  assert.equal(single.singleItemFits,true);
+  assert.equal(single.flattenFits,false);
+  assert.deepEqual(single.flattensTo,[28,28]);
+  assert.equal(compareShape(image,'2,28,28').singleItemFits,false);
+  assert.equal(compareShape(raw,'1,28,28').singleItemFits,true);
+  assert.throws(()=>compareShape(raw,'27,28'),/does not reproduce/);
+});

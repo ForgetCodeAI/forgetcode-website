@@ -11,12 +11,12 @@ export function diagnose(error) {
 export function compareShape(error, shape) {
   const e=diagnose(error);
   const input=String(shape).trim().replace(/^\[([^\[\]]*)\]$|^\(([^()]*)\)$/,'$1$2');
-  if(!/^\d+(?:\s*,\s*\d+)+$/.test(input))throw Error('Enter at least two comma-separated dimensions, including batch.');
+  if(!/^\d+(?:\s*,\s*\d+)+$/.test(input))throw Error('Enter at least two comma-separated dimensions, as shown by x.shape.');
   const dims=input.split(',').map(Number);
   const prefix=dims.slice(0,-1).reduce((a,b)=>a*b,1), features=dims.slice(1).reduce((a,b)=>a*b,1);
   if(!dims.every(positive)||!positive(prefix)||!positive(features))throw Error('Use positive dimensions with safe integer products.');
   if(dims.at(-1)!==e.actual||prefix!==e.rows)throw Error('That input shape does not reproduce the first matrix in the error.');
-  return {dims, features, keepsAxes:[...dims.slice(0,-1),e.outputs], flattensTo:[dims[0],features], flattenOutput:[dims[0],e.outputs], flattenFits:features===e.expected};
+  return {dims, features, keepsAxes:[...dims.slice(0,-1),e.outputs], flattensTo:[dims[0],features], flattenOutput:[dims[0],e.outputs], flattenFits:features===e.expected, singleItemFits:prefix*e.actual===e.expected};
 }
 
 // Fragment only: no traceback, model names, file paths, or query parameters.
