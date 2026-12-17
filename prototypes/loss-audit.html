@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyTorch Validation Loss Auditor: Average by Batch or Target? | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/pytorch-validation-loss-auditor/">
+<meta name="description" content="Compare two checkpoints. Paste batch counts and mean losses to see whether averaging batch means changes which checkpoint wins.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:48rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac7ff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.1}h2{font-size:1.25rem;margin-top:0}code,textarea{font:1em/1.35 ui-monospace,monospace}button,textarea{color:inherit;font-size:1rem;border:1px solid #8293b2;border-radius:8px;padding:.65rem}button{background:#274363;cursor:pointer;min-height:44px}button[type=submit]{background:#adf4dc;color:#141f20;font-weight:750}:focus-visible{outline:3px solid #adf4dc;outline-offset:3px}textarea{background:#101827;display:block;width:100%;min-height:6rem;margin:.6rem 0}label{font-weight:700}.card{background:#1b2940;border:1px solid #596c88;border-radius:12px;padding:1rem;margin:1rem 0}.sub{color:#c9d5eb}.kicker{font-weight:700;color:#adf4dc}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.meter{background:#101827;border-radius:8px;overflow:hidden;display:flex;height:1.25rem}.large,.small{height:100%}.large{background:#93dbc6}.small{background:#ffa770}.key{font-weight:700}.large-key{color:#adf4dc}.small-key{color:#ffc59b}table{width:100%;border-collapse:collapse;table-layout:fixed}caption{text-align:left;font-weight:750}th,td{border-bottom:1px solid #62738a;padding:.45rem;text-align:left;overflow-wrap:anywhere}.result{font-weight:750}.error{color:#ffc59b}pre{overflow-x:auto;background:#101827;border-radius:8px;padding:.8rem;margin-bottom:.5rem}summary{cursor:pointer;font-weight:750}
+</style>
+<main>
+<nav><a href="/learn/cross-entropy/">← Cross-entropy lesson</a></nav>
+<p class="kicker">Debug a validation metric</p>
+<h1>Did you pick the wrong checkpoint?</h1>
+<p>Your validation set ends with a short batch. If that batch counts as much as a full one, your loss can favor the wrong checkpoint. Paste batch sizes and per-batch mean losses to compare both methods.</p>
+<section class="card" aria-labelledby="contrast">
+<h2 id="contrast">Two batches don’t always deserve half the vote each</h2>
+<p class="sub">In this example, batch 1 has <span class="key large-key">64 targets</span>. Batch 2 has <span class="key small-key">4 targets</span>.</p>
+<p>Average the two batches equally: <strong>50% / 50%</strong></p>
+<div class="meter" aria-hidden="true"><div class="large" style="width:50%"></div><div class="small" style="width:50%"></div></div>
+<p>Give every target an equal vote: <strong>94% / 6%</strong></p>
+<div class="meter" aria-hidden="true"><div class="large" style="width:94%"></div><div class="small" style="width:6%"></div></div>
+</section>
+<form class="card" id="form">
+<label for="rows">Valid targets, checkpoint A mean, checkpoint B mean</label>
+<p id="how" class="sub">One CSV row per batch, no header. Use the same examples and mask for both checkpoints. For a fully ignored batch, use <code>0, -, -</code>.</p>
+<textarea id="rows" rows="4" maxlength="6000" aria-describedby="how" required spellcheck="false">64, 0.4, 0.55
+4, 1.4, 0.55</textarea>
+<div class="actions"><button type="submit">Compare checkpoints</button><button type="button" id="unequal">Short final batch</button><button type="button" id="equal">Equal batch sizes</button></div>
+</form>
+<section class="card" aria-label="Comparison results">
+<p id="error" role="alert" class="error" hidden></p>
+<div id="results">
+<table><caption id="count">Results</caption><thead><tr><th scope="col">Method</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody>
+<tr><th scope="row">Mean of batch means</th><td id="a-batch"></td><td id="b-batch"></td></tr>
+<tr><th scope="row">Mean per valid target</th><td id="a-target"></td><td id="b-target"></td></tr>
+</tbody></table>
+<p class="result" id="verdict" role="status"></p>
+<p class="sub">Lower is better. Displayed values are rounded; the comparison uses the underlying numbers.</p>
+<p id="ignored" class="sub" hidden></p>
+</div>
+</section>
+<section class="card">
+<h2>How to compute the number to log</h2>
+<p>Add the <strong>sum</strong> of the losses, then divide once by the total count. In the short-batch example, checkpoint A is <code>(64 × 0.4 + 4 × 1.4) / 68 ≈ 0.4588</code>, not <code>(0.4 + 1.4) / 2 = 0.9000</code>.</p>
+<details><summary>PyTorch evaluation loop (unweighted cross-entropy)</summary>
+<pre><code>import torch
+import torch.nn.functional as F
+
+model.eval()
+total_loss, n_targets = 0.0, 0
+with torch.no_grad():
+    for inputs, targets in validation_loader:
+        logits = model(inputs)  # shape [batch, classes]
+        total_loss += F.cross_entropy(
+            logits, targets, ignore_index=-100,
+            reduction="sum",
+        ).item()
+        n_targets += (targets != -100).sum().item()
+
+validation_loss = total_loss / n_targets if n_targets else None</code></pre>
+</details>
+<p class="sub">Count only the targets used by the loss. For next-token prediction, count the valid <em>shifted</em> labels. With class-weighted cross-entropy, the denominator is the sum of the selected class weights; this tool does not handle that case. This compares logged metrics, not backward passes or distributed gradient scaling.</p>
+</section>
+<p class="sub">Numbers stay in your browser. References: <a href="https://discuss.pytorch.org/t/on-running-loss-and-average-loss/107890">PyTorch discussion on average loss</a> · <a href="https://huggingface.co/docs/transformers/grad_accumulation">Transformers guidance on valid target counts</a>.</p>
+</main>
+<script type="module">
+import {auditLoss} from './loss-audit.mjs';
+const by=id=>document.getElementById(id);
+const num=x=>x!==0&&(x<1e-4||x>=1e6)?x.toExponential(4):x.toFixed(4);
+const winner=(a,b)=>Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b))*1e-12?'Tie':a<b?'A':'B';
+function render(){
+  try{
+    const {targets,summaries:[a,b],ignored}=auditLoss(by('rows').value);
+    by('count').textContent='Loss on '+targets.toLocaleString('en-US')+' valid targets';
+    by('a-batch').textContent=num(a.mean);by('b-batch').textContent=num(b.mean);
+    by('a-target').textContent=num(a.perTarget);by('b-target').textContent=num(b.perTarget);
+    const batch=winner(a.mean,b.mean),target=winner(a.perTarget,b.perTarget);
+    by('verdict').textContent=batch===target?(batch==='Tie'?'Both methods give a tie.':'Both methods favor checkpoint '+batch+'.'):
+      'The decision changes. Batch mean: '+batch+'. Per target: '+target+'.';
+    by('ignored').textContent=ignored+' fully ignored batch(es) excluded from both calculations.';
+    by('ignored').hidden=!ignored;
+    by('error').hidden=true;by('results').hidden=false;
+  }catch(err){by('error').textContent=err.message;by('error').hidden=false;by('results').hidden=true;}
+}
+const set=rows=>{by('rows').value=rows;render();};
+by('unequal').onclick=()=>set('64, 0.4, 0.55\n4, 1.4, 0.55');
+by('equal').onclick=()=>set('64, 0.4, 0.55\n64, 1.4, 0.55');
+by('form').onsubmit=e=>{e.preventDefault();render();};
+render();
+</script>
+</html>
