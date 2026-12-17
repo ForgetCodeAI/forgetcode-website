@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {diagnose,compareShape} from '../prototypes/linear-shape.mjs';
+const image='mat1 and mat2 shapes cannot be multiplied (56x28 and 784x10)';
+test('identify mismatched plain and unicode dimensions',()=>{
+  assert.deepEqual(diagnose(image),{rows:56,actual:28,expected:784,outputs:10});
+  assert.equal(diagnose(image.replaceAll('x','×')).expected,784);
+});
+test('flattened image fits while keeping positions gives a different output',()=>{
+  const result=compareShape(image,'[2, 28, 28]');
+  assert.deepEqual(result.flattensTo,[2,784]);
+  assert.deepEqual(result.flattenOutput,[2,10]);
+  assert.deepEqual(result.keepsAxes,[2,28,10]);
+  assert.equal(result.flattenFits,true);
+});
+test('flattening token input still fails',()=>{
+  const result=compareShape('mat1 and mat2 shapes cannot be multiplied (48x64 and 128x3)','2,24,64');
+  assert.equal(result.flattenFits,false);
+  assert.deepEqual(result.keepsAxes,[2,24,3]);
+  assert.deepEqual(result.flattensTo,[2,1536]);
+});
+test('reject stale input shape, matching matrices, and invalid dimensions',()=>{
+  assert.throws(()=>compareShape(image,'1,28,28'),/does not reproduce/);
+  assert.throws(()=>compareShape(image,'2,0,28'),/positive/);
+  assert.throws(()=>diagnose('mat1 and mat2 shapes cannot be multiplied (56x28 and 28x10)'),/already match/);
+  assert.throws(()=>diagnose('unrelated traceback'),/Paste/);
+});
