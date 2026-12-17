@@ -54,3 +54,18 @@ test('single image uses all pixels without pretending its first axis is batch',a
   assert.equal(compareShape(raw,'1,28,28').singleItemFits,true);
   assert.throws(()=>compareShape(raw,'27,28'),/does not reproduce/);
 });
+
+test('real inference example distinguishes feature count from the upstream batch axis',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {readCase}=await import('../prototypes/linear-shape.mjs');
+  const html=await readFile(new URL('../prototypes/linear-shape.html',import.meta.url),'utf8');
+  const link=html.match(/href="(#case=[^"]+)">Load the original error/)[1];
+  const {error,shape}=readCase(link);
+  const spatial=(485-5+1)**2;
+  assert.deepEqual(diagnose(error),{rows:16,actual:spatial,expected:16*spatial,outputs:256});
+  const outcome=compareShape(error,shape);
+  assert.equal(outcome.singleItemFits,true);
+  assert.equal(outcome.flattenFits,false);
+  assert.match(html,/model\(image\.unsqueeze\(0\)\)/);
+  assert.match(html,/If the missing axis is a channel instead/);
+});

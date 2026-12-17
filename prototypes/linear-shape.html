@@ -33,7 +33,7 @@
 <button type="button" id="tokens">Token example</button>
 </form>
 <section class="card" aria-labelledby="report" aria-live="polite">
-<h2 id="report">Compare the inner dimensions</h2>
+<h2 id="report" tabindex="-1">Compare the inner dimensions</h2>
 <div id="math" class="equation"></div>
 <p id="reason">For (56 × 28) @ (784 × 10), compare 28 and 784.</p>
 <p id="problem" class="error" hidden></p>
@@ -54,6 +54,17 @@
 <p id="share-status" class="muted" role="status"></p>
 </section>
 <p><strong>Rule of thumb:</strong> <code>nn.Linear</code> changes only the last axis. If you want one prediction per image, flattening non-batch axes can make sense. If you want one prediction per token, it usually doesn’t.</p>
+<section class="card" aria-labelledby="upstream">
+<h2 id="upstream">Works in batches but fails on one example?</h2>
+<p>Compare the working and failing shapes <strong>at the model input</strong>, before changing the linear layer. A matching product at the last layer doesn't prove the axes upstream were right.</p>
+<details>
+<summary>See how a missing batch axis changes the result</summary>
+<p>In <a href="https://discuss.pytorch.org/t/how-to-use-torch-exp-with-flatten/209267">this real CNN example</a>, training used <code>[B, 3, 485, 485]</code> but single-image inference passed <code>[3, 485, 485]</code>. After convolution, <code>nn.Flatten()</code> kept the first axis. Without a batch, it treated 16 channels like 16 examples.</p>
+<p>Before: <code>[16, 481, 481] → [16, 231361]</code><br>With the batch axis: <code>[1, 16, 481, 481] → [1, 3701776]</code></p>
+<p>If your model expects <code>[B, C, H, W]</code> and your preprocessed image is <code>[C, H, W]</code>, use <code>model(image.unsqueeze(0))</code>. Keep the model’s existing flatten and weights. If the missing axis is a channel instead, <a href="https://discuss.pytorch.org/t/error-on-shape-in-tensor-multiplication/177087">the correct fix is different</a>. Check the expected axis order before adding one.</p>
+<p><a id="upstream-example" href="#case=16,231361,3701776,256;16,231361">Load the original error into this debugger</a></p>
+</details>
+</section>
 <p class="muted">Reference: <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html">PyTorch’s Linear documentation</a>.</p>
 <script type="module">
 import {diagnose,compareShape,caseFragment,readCase} from './linear-shape.mjs';
@@ -79,7 +90,7 @@ function render(){
     by('flat').textContent='One prediction per batch item: x.flatten(1) gives '+show(s.flattensTo)+'. '+(s.flattenFits?'That fits the current layer and gives '+show(s.flattenOutput)+'.':'That still does not fit this layer. A layer for that flattened representation would need '+s.features+' input features.');
     const single=by('single');
     single.hidden=!s.singleItemFits;
-    single.textContent=s.singleItemFits?'If this is one image with no batch axis: x.flatten() gives '+show([e.expected])+', and the current layer gives '+show([e.outputs])+'. Use x.reshape(1, -1) instead if later layers need a batch axis; the linear output will be '+show([1,e.outputs])+'. Don’t flatten across multiple examples.':'';
+    single.textContent=s.singleItemFits?'If this is one unbatched example at the linear layer, and all axes are its features: x.flatten() gives '+show([e.expected])+', and the current layer gives '+show([e.outputs])+'. Use x.reshape(1, -1) instead if later layers need a batch axis; the linear output will be '+show([1,e.outputs])+'. Don’t flatten across multiple examples.':'';
     paths.hidden=false;
   }catch(e){problem.textContent=e.message;problem.hidden=false;}
 }
@@ -132,6 +143,7 @@ function load(){
   render();
   if(failed)by('share-status').textContent='Could not open that diagnosis link.';
 }
+by('upstream-example').addEventListener('click', () => requestAnimationFrame(() => by('report').focus()));
 window.addEventListener('hashchange',load);
 load();
 </script>
