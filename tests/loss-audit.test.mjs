@@ -36,3 +36,17 @@ test('padding example separates the ignored row, the wrong divisor and the remov
   assert.match(page,/p\[keep, :2\]\.log\(\), y\[keep\]/);
   assert.match(page,/id="ignore-index"[\s\S]+<summary>Skip the PAD row<\/summary>[\s\S]+<summary>Remove PAD as a possible prediction<\/summary>/);
 });
+
+test('checkpoint worksheet exercises the same calculator with new inputs',async()=>{
+  const worksheet=await readFile(new URL('../tensor_lens/static/learn/pytorch-validation-loss-auditor/exercise.md',import.meta.url),'utf8');
+  const html=await readFile(new URL('../prototypes/loss-audit.html',import.meta.url),'utf8');
+  const rows=worksheet.match(/```csv\n([\s\S]+?)\n```/)[1];
+  const first=auditLoss(rows),split=auditLoss(rows.replace('20,0.30,0.50','10,0.30,0.50\n10,0.30,0.50'));
+  assert.equal(first.targets,22);
+  approx(first.summaries[0].mean,.65);
+  approx(first.summaries[0].perTarget,8/22);
+  approx(split.summaries[0].mean,1.6/3);
+  approx(split.summaries[0].perTarget,first.summaries[0].perTarget);
+  assert.match(worksheet,/0\.3636[\s\S]+0\.5333/);
+  assert.match(html,/href="\.\/exercise\.md" download/);
+});
