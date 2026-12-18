@@ -89,3 +89,14 @@ test('worked example teaches without a reveal and its shared sample matches the 
   assert.equal(result.flattenFits,true);
   assert.match(html,/navigator\.clipboard\.writeText\(message\.value\)/);
 });
+
+
+test('recognized dtype mismatch gets dtype guidance without pretending to infer shapes',()=>{
+  const line='mat1 and mat2 must have the same dtype, but got Double and Float';
+  for(const input of [line,'Traceback (most recent call last):\n  RuntimeError: '+line]){
+    assert.throws(()=>diagnose(input),/dtype mismatch, not a shape mismatch.*x\.dtype.*weight\.dtype.*flattening won’t change either/);
+  }
+  assert.throws(()=>diagnose('RuntimeError: mat1 and mat2 must have the same device'),/Paste the PyTorch line with both shapes/);
+  assert.throws(()=>diagnose('RuntimeError: mat1 and mat2 shapes cannot be multiplied (bogus)'),/Paste the PyTorch line with both shapes/);
+  assert.deepEqual(diagnose(image),{rows:56,actual:28,expected:784,outputs:10});
+});
