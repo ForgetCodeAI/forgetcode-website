@@ -109,6 +109,7 @@ export async function writeLearnPages(out,template,articles){
     ...[['linear-shape.html','index.html'],['linear-shape.mjs','linear-shape.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(shapeDir,target),body))),
     readFile(new URL('../prototypes/linear-shape-preview.png',import.meta.url)).then(body=>writeFile(resolve(shapeDir,'preview.png'),body)),
+    ...['mp4','webp'].map(ext=>readFile(new URL('../prototypes/linear-shape-token-axis.'+ext,import.meta.url)).then(body=>writeFile(resolve(shapeDir,'token-axis.'+ext),body))),
     readFile(new URL('../prototypes/linear-shape-challenge.png',import.meta.url)).then(body=>writeFile(resolve(shapeDir,'challenge-preview.png'),body)),
     writeFile(resolve(out,'index.html'),home),
     writeFile(resolve(directory,'index.html'),lesson),
