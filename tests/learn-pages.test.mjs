@@ -16,6 +16,11 @@ test('cross-entropy entry contains meaningful HTML without JS and links to the e
       'index.html','learn/cross-entropy/index.html','sitemap.xml','robots.txt'
     ].map(path=>readFile(join(dir,path),'utf8')));
     assert.match(homepage,/href="\/learn\/cross-entropy\/"/);
+    const tools=homepage.match(/<section class="home-tools"[^>]*>[\s\S]+?<\/section>/)?.[0];
+    assert.ok(tools?.includes('Debug a real problem'));
+    for(const slug of ['pytorch-linear-shape-debugger','pytorch-conv1d-shape-debugger','pytorch-validation-loss-auditor','time-series-label-leakage']){
+      assert.ok(tools.includes('href="/learn/'+slug+'/"'));
+    }
     assert.match(html,/<link rel="canonical" href="https:\/\/forgetcode\.com\/learn\/cross-entropy\/"/);
     assert.match(html,/<article id="staticArticle"[^>]*><h1>Cross-entropy/);
     assert.match(html,/<table class="ce-table">/);

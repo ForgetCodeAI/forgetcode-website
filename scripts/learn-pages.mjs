@@ -60,7 +60,14 @@ export async function writeLearnPages(out,template,articles){
   const extra=articles.filter(a=>Object.hasOwn(discoverable,a.id)).map(article=>({article,...discoverable[article.id],route:staticRoute(article.id)}));
   const catalogLinks=extra.map(({article,title,route})=>'<p><a data-learn-id="'+article.id+'" href="'+route+'">'+escapeHTML(title)+'</a></p>').join('');
   const entry='<section id="staticDirectory" class="prose" aria-label="Featured lessons"><h1>Read the idea. See the computation.</h1><p>Visual lessons for engineers.</p><p><a data-learn-id="cross-entropy" href="'+learnRoute+'">'+escapeHTML(article.title)+'</a></p><p><a href="'+backpropRoute+'">'+backpropTitle+'</a></p>'+catalogLinks+'</section>';
-  const home=insert(template,'<section id="homePage"',entry.replace('</section>','<p><a href="'+shapeRoute+'">PyTorch Linear shape debugger</a></p><p><a href="'+convRoute+'">PyTorch Conv1d channel debugger</a></p><p><a href="'+lossRoute+'">PyTorch validation loss auditor</a></p><p><a href="'+timeSplitRoute+'">Time-series training label checker</a></p></section>'));
+  const tools=[
+    [shapeRoute,'Why won’t these shapes multiply?','Paste a Linear shape error and test whether flattening fixes it.'],
+    [convRoute,'Which axis is Conv1d reading?','Check whether PyTorch sees channels or time steps.'],
+    [lossRoute,'Am I averaging validation loss correctly?','See whether batch size changes which checkpoint wins.'],
+    [timeSplitRoute,'Did a future label leak into training?','Check when each label became known, not just when its row starts.']
+  ];
+  const toolPanel='<section class="home-tools" aria-label="Debug a real problem"><h2>Debug a real problem</h2><div class="home-tool-grid">'+tools.map(([route,title,description])=>'<a class="directory-playground" href="'+route+'"><span class="playground-copy"><strong>'+escapeHTML(title)+'</strong><span>'+escapeHTML(description)+'</span></span><span class="playground-open" aria-hidden="true">↗</span></a>').join('')+'</div></section>';
+  const home=insert(template,'<section id="homePage"',entry.replace('</section>',()=>toolPanel+'</section>'));
   const title='Cross-Entropy Loss: A Visual Guide with PyTorch | Forget Code';
   const description='See why accuracy is not enough, calculate cross-entropy from three illustrated predictions, and verify the result with PyTorch.';
   const metadata='<link rel="canonical" href="'+origin+learnRoute+'"><meta name="description" content="'+description+'"><meta property="og:type" content="article"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+origin+learnRoute+'">';
