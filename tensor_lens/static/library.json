@@ -266,6 +266,27 @@
           "type": "player",
           "lesson": "volume",
           "title": "Tensor shapes and slices"
+        },
+        {
+          "type": "heading",
+          "text": "A reshape can change what you predict"
+        },
+        {
+          "type": "paragraph",
+          "text": "Say you have 4 sentences, 8 token positions per sentence, and 16 features per token. To tag each token as a person, place, or neither, apply `Linear(16, 3)` to `[4, 8, 16]`. You get `[4, 8, 3]`: three scores for each of the eight token positions."
+        },
+        {
+          "type": "paragraph",
+          "text": "Flatten to `[4, 128]` instead and `Linear(128, 3)` still runs. It returns `[4, 3]`: just three scores per sentence. The reshape didn't delete any input values; it changed which values the layer sees together when it makes a prediction."
+        },
+        {
+          "type": "references",
+          "items": [
+            {
+              "title": "See the two predictions side by side",
+              "url": "https://forgetcode.com/learn/pytorch-linear-shape-debugger/#study-challenge"
+            }
+          ]
         }
       ],
       "kind": "notebook"

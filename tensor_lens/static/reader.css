@@ -258,3 +258,6 @@ body{background:#fff}
 }
 
 .ce-axis-figure{margin:20px auto;max-width:420px;padding:0 6px}.ce-axis-figure img{display:block;width:100%;height:auto}.ce-axis-figure figcaption{margin-top:8px;font-size:.875rem;color:#455663}#same-shape-wrong-loss{scroll-margin-top:88px}
+
+/* Keep the tensor lesson readable when the interactive reader is unavailable. */
+#staticArticle[data-article-id="tensor-shapes"]{width:100%}
