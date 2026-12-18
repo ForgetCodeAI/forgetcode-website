@@ -32,6 +32,7 @@ const discoverable={
 };
 const staticRoute=id=>'/learn/'+id+'/';
 const shapeRoute='/learn/pytorch-linear-shape-debugger/';
+const grayscaleRoute='/learn/grayscale-convolution/';
 const convRoute='/learn/pytorch-conv1d-shape-debugger/';
 const lossRoute='/learn/pytorch-validation-loss-auditor/';
 const timeSplitRoute='/learn/time-series-label-leakage/';
@@ -80,7 +81,7 @@ export async function writeLearnPages(out,template,articles){
   await Promise.all(extra.map(async ({article,title,example,code,route})=>{
     const heading=escapeHTML(title+' | Forget Code'), canonical=origin+route;
     const meta='<link rel="canonical" href="'+canonical+'"><meta name="description" content="'+escapeHTML(article.subtitle)+'"><meta property="og:type" content="article"><meta property="og:title" content="'+heading+'"><meta property="og:description" content="'+escapeHTML(article.subtitle)+'"><meta property="og:url" content="'+canonical+'">';
-    const summary='<article id="staticArticle" class="prose" data-article-id="'+article.id+'"><h1>'+escapeHTML(title)+'</h1><p>'+escapeHTML(article.subtitle)+'</p><h2>A worked example</h2><p>'+escapeHTML(example)+'</p><figure class="article-code"><pre tabindex="0"><code>'+escapeHTML(code)+'</code></pre></figure>'+article.blocks.map(fallbackBlock).join('')+'<p><a href="/">Browse all Forget Code lessons</a></p></article>';
+    const summary='<article id="staticArticle" class="prose" data-article-id="'+article.id+'"><h1>'+escapeHTML(title)+'</h1><p>'+escapeHTML(article.subtitle)+'</p><h2>A worked example</h2><p>'+escapeHTML(example)+'</p><figure class="article-code"><pre tabindex="0"><code>'+escapeHTML(code)+'</code></pre></figure>'+article.blocks.map(fallbackBlock).join('')+(article.id==='convolution'?'<p><a href="'+grayscaleRoute+'">Try a grayscale image with RGB convolution weights</a></p>':'')+'<p><a href="/">Browse all Forget Code lessons</a></p></article>';
     const page=insert(template.replace(/<title>[^<]*<\/title>/,'<title>'+heading+'</title>'+meta).replaceAll('href="#home"','href="/#home"'),'<section id="homePage"',summary);
     const output=resolve(out,'learn',article.id);
     await mkdir(output,{recursive:true});
@@ -92,7 +93,7 @@ export async function writeLearnPages(out,template,articles){
   await mkdir(fibDir,{recursive:true});
   const lossDir=resolve(out,'learn','pytorch-validation-loss-auditor');
   await mkdir(lossDir,{recursive:true});
-  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,convRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
+  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,convRoute,grayscaleRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
   await Promise.all([
     ...[['loss-audit.html','index.html'],['loss-audit.mjs','loss-audit.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(lossDir,target),body))),
