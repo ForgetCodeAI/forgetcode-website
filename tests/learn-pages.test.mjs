@@ -91,18 +91,17 @@ test('four existing notebook lessons have crawlable standalone entry points',asy
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
 
-test('the study challenge uses a fresh share image and does not spoil the answer in social metadata',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'forgetcode-challenge-preview-'));
+test('the token-axis walkthrough has explanatory social metadata and an image',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-preview-'));
   try {
     const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
     const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
     await writeLearnPages(dir,reader,[article]);
     const tool=join(dir,'learn/pytorch-linear-shape-debugger');
-    const [html,image]=await Promise.all([readFile(join(tool,'index.html'),'utf8'),readFile(join(tool,'challenge-preview.png'))]);
+    const [html,image]=await Promise.all([readFile(join(tool,'index.html'),'utf8'),readFile(join(tool,'preview.png'))]);
     const tags=html.match(/<meta (?:property|name)="(?:og|twitter):[^>]+>/g).join('\n');
-    assert.match(tags,/og:image" content="https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/challenge-preview\.png"/);
-    assert.match(tags,/Predict the output shape/);
-    assert.doesNotMatch(tags,/loses the token|one-prediction|4, 3|4, 8, 3/i);
+    assert.match(tags,/og:image" content="https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/preview\.png"/);
+    assert.match(tags,/one prediction per sequence instead of per token/);
     assert.equal(image.subarray(1,4).toString(),'PNG');
     assert.equal(image.readUInt32BE(16),1200);
     assert.equal(image.readUInt32BE(20),630);

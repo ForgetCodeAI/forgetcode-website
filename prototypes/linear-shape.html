@@ -5,13 +5,13 @@
 <link rel="canonical" href="https://forgetcode.com/learn/pytorch-linear-shape-debugger/">
 <meta name="description" content="Paste a PyTorch matrix shape error. See which dimensions disagree and test whether flattening preserves the output shape you intended.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="PyTorch Shape Challenge: The code runs. Is it right?">
-<meta property="og:description" content="Predict the output shape before you reveal it. Try the one-minute challenge and check your answer in the debugger.">
+<meta property="og:title" content="PyTorch: When flattening erases the token axis">
+<meta property="og:description" content="See why a Linear layer can run but return one prediction per sequence instead of per token.">
 <meta property="og:url" content="https://forgetcode.com/learn/pytorch-linear-shape-debugger/">
-<meta property="og:image" content="https://forgetcode.com/learn/pytorch-linear-shape-debugger/challenge-preview.png">
+<meta property="og:image" content="https://forgetcode.com/learn/pytorch-linear-shape-debugger/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The code runs. Is it right? A one-minute PyTorch challenge to predict the output shape.">
+<meta property="og:image:alt" content="Two shape diagrams compare flattening for one prediction per image with preserving tokens.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:46rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#aebeff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.09;margin:.5rem 0}h2{font-size:1.2rem;margin:.3rem 0}p{margin:.55rem 0 1rem}.kicker{color:#94ecce;font-weight:700;margin:1.5rem 0 .25rem}form,.card{background:#1b2940;border:1px solid #586981;border-radius:12px;padding:1rem;margin:1rem 0}label{display:block;font-weight:700;margin:.25rem 0}textarea,input,button{font:inherit;color:inherit;border:1px solid #7c91ad;border-radius:6px;padding:.5rem .7rem}textarea,input{display:block;width:100%;background:#101827;min-height:44px;margin-bottom:.85rem}textarea{resize:vertical}button{min-height:44px;background:#274660;cursor:pointer;margin:0 .25rem .35rem 0}button[type=submit]{background:#95e6ce;color:#10201d;font-weight:750}.muted{color:#c5d1e6;font-size:.94rem}:focus-visible{outline:3px solid #95e6ce;outline-offset:3px}.equation{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font:700 clamp(1rem,4vw,1.4rem)/1.5 monospace;margin:.75rem 0}.matrix{display:inline-flex;align-items:center;gap:.25rem;border:1px solid #586981;border-radius:6px;padding:.35rem}.wrong{color:#ffd2ad;background:#663a2c;padding:.14rem .32rem;border-radius:.25rem}.output{font-weight:750;color:#a7f2dc}.error{color:#ffd2ad}code{overflow-wrap:anywhere}pre{overflow:auto}#study-challenge details+details{margin-top:1rem}#study-challenge summary{padding:.35rem 0}ul{padding-left:1.4rem}li+li{margin-top:.6rem}
@@ -45,7 +45,7 @@ button[type=submit]{background:#205b80;color:#fff}
 <p class="kicker">A PyTorch debugging tool</p>
 <h1>Why won’t these shapes multiply?</h1>
 <p>Paste the error from <code>nn.Linear</code>. See the two numbers that need to match. Then test whether flattening your input would actually fix it.</p>
-<p><a href="#study-challenge">Try the one-minute PyTorch challenge</a></p>
+<p><a href="#study-challenge">See what flattening does to tokens</a></p>
 <form id="form">
 <label for="err">PyTorch error</label>
 <textarea id="err" rows="2" spellcheck="false" maxlength="3000" required>RuntimeError: mat1 and mat2 shapes cannot be multiplied (56x28 and 784x10)</textarea>
@@ -68,28 +68,33 @@ button[type=submit]{background:#205b80;color:#fff}
 </div>
 </section>
 <section class="card" id="study-challenge" aria-labelledby="challenge-title">
-<h2 id="challenge-title">One-minute challenge: the code runs. Is it right?</h2>
-<p>Your input is <code>x</code>, with shape <code>(4, 8, 16)</code>.</p><ul class="shape-strip"><li><b>4</b> sequences</li><li><b>8</b> tokens each</li><li><b>16</b> features per token</li></ul><p>You want 3 scores <strong>per token</strong>. A teammate runs <code>nn.Linear(128, 3)(x.flatten(1))</code>. What shape comes out, and does it meet the goal?</p>
-<details>
-<summary>Reveal the answer</summary>
-<p><strong>It returns <code>(4, 3)</code>, one set of scores per sequence.</strong> Flattening keeps the 4 batch items but joins the 8 tokens and 16 features into a single axis of length 128. The Linear layer sees four rows, not 32 distinct tokens.</p>
+<h2 id="challenge-title">Flattening can erase the token axis</h2>
+<p>Your input is <code>x</code>, with shape <code>(4, 8, 16)</code>.</p><ul class="shape-strip"><li><b>4</b> sequences</li><li><b>8</b> tokens each</li><li><b>16</b> features per token</li></ul><p>If you’re tagging words, you need 3 scores <strong>per token</strong>, not 3 scores for the whole sequence. Both paths below run, but only one keeps the token axis.</p>
+<ul class="shape-strip" aria-label="Output shape by path"><li><strong>Flatten:</strong> (4, 128) → (4, 3)</li><li><strong>Keep tokens:</strong> (4, 8, 16) → (4, 8, 3)</li></ul>
+<p><strong>It returns <code>(4, 3)</code>, one set of scores per sequence.</strong> <code>nn.Linear(128, 3)(x.flatten(1))</code> keeps the 4 batch items but joins the 8 tokens and 16 features into a single axis of length 128. The Linear layer sees four rows, not 32 distinct tokens.</p>
 <p>For a new per-token layer, run <code>nn.Linear(16, 3)(x)</code> without flattening. It changes only the last axis, giving <strong><code>(4, 8, 3)</code></strong>. If the 128-wide layer comes from a trained model, check how the model expects its input to be built instead of silently replacing its weights.</p>
+<details>
+<summary>Show the runnable PyTorch example</summary>
 <pre><code>import torch
 from torch import nn
 
 x = torch.zeros(4, 8, 16)
 print(nn.Linear(128, 3)(x.flatten(1)).shape)  # [4, 3]
 print(nn.Linear(16, 3)(x).shape)              # [4, 8, 3]</code></pre>
-<p><a id="challenge-case" href="#case=32,16,128,3;4,8,16">Compare both paths in the debugger</a>.</p>
 </details>
+<p><a id="challenge-case" href="#case=32,16,128,3;4,8,16">Compare both paths in the debugger</a>.</p>
 <details>
 <summary>Share in WhatsApp or Slack</summary>
-<p>Copy the puzzle, then paste it into a chat. It doesn’t include your debugger input or send anything automatically.</p>
+<p>Copy the worked example, then paste it into a chat. It doesn’t include your debugger input or send anything automatically.</p>
 <label for="challenge-message">Message to share</label>
-<textarea id="challenge-message" rows="6" readonly>One-minute PyTorch puzzle: x has shape (4, 8, 16): 4 sequences, 8 tokens each, 16 features per token. You need 3 scores per token. A teammate runs nn.Linear(128, 3)(x.flatten(1)). What shape comes out? Does it meet the goal, and why?
+<textarea id="challenge-message" rows="6" readonly>PyTorch shape tip: Ask “one prediction per what?” before you flatten.
 
-Reveal the answer when you’re ready: https://forgetcode.com/learn/pytorch-linear-shape-debugger/#study-challenge</textarea>
-<button type="button" id="copy-challenge" hidden>Copy challenge</button>
+Input (4, 8, 16) means 4 sequences, 8 tokens each, 16 features per token. nn.Linear(128, 3)(x.flatten(1)) gives (4, 3): flatten joins tokens and features, so you get one set of scores per sequence.
+
+For 3 scores per token, use a new nn.Linear(16, 3)(x) without flattening. Linear changes only the last axis, so the result is (4, 8, 3).
+
+Try both shapes: https://forgetcode.com/learn/pytorch-linear-shape-debugger/#study-challenge</textarea>
+<button type="button" id="copy-challenge" hidden>Copy example</button>
 <p id="challenge-status" class="muted" role="status"></p>
 </details>
 </section>
@@ -204,11 +209,11 @@ by('copy-challenge').onclick=async()=>{
   const message=by('challenge-message');
   try {
     await navigator.clipboard.writeText(message.value);
-    by('challenge-status').textContent='Challenge copied. Paste it into WhatsApp or Slack.';
+    by('challenge-status').textContent='Example copied. Paste it into WhatsApp or Slack.';
   } catch {
     message.focus();
     message.select();
-    by('challenge-status').textContent='Copy the selected challenge, then paste it into your chat.';
+    by('challenge-status').textContent='Copy the selected example, then paste it into your chat.';
   }
 };
 window.addEventListener('hashchange',load);

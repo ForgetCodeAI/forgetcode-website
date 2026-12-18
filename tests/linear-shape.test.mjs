@@ -70,16 +70,16 @@ test('real inference example distinguishes feature count from the upstream batch
   assert.match(html,/If the missing axis is a channel instead/);
 });
 
-test('chat study puzzle is readable before JavaScript, omits spoilers, and its sample matches the debugger',async()=>{
+test('worked example teaches without a reveal and its shared sample matches the debugger',async()=>{
   const {readFile}=await import('node:fs/promises');
   const {readCase}=await import('../prototypes/linear-shape.mjs');
   const html=await readFile(new URL('../prototypes/linear-shape.html',import.meta.url),'utf8');
   const section=html.match(/<section class="card" id="study-challenge"[\s\S]*?<\/section>/)[0];
   const message=section.match(/<textarea id="challenge-message"[^>]*>([\s\S]*?)<\/textarea>/)[1];
-  assert.match(message,/3 scores per token[\s\S]*nn.Linear\(128, 3\)\(x.flatten\(1\)\)/);
-  assert.doesNotMatch(message,/\(4, 3\)|\(4, 8, 3\)/);
+  assert.match(message,/nn.Linear\(128, 3\)\(x.flatten\(1\)\) gives/);
+  assert.match(message,/\(4, 3\)[\s\S]*\(4, 8, 3\)/);
   assert.match(message,/https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/#study-challenge/);
-  assert.match(section,/<summary>Reveal the answer<\/summary>/);
+  assert.match(section, /\(4, 128\).*\(4, 3\)[\s\S]*\(4, 8, 3\)[\s\S]*<details>/);
   const {error,shape}=readCase(section.match(/id="challenge-case" href="([^"]+)"/)[1]);
   const result=compareShape(error,shape);
   assert.deepEqual(result.dims,[4,8,16]);
