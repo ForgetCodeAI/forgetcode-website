@@ -99,6 +99,11 @@ test('the token-axis walkthrough has explanatory social metadata and an image',a
     await writeLearnPages(dir,reader,[article]);
     const tool=join(dir,'learn/pytorch-linear-shape-debugger');
     const [html,image]=await Promise.all([readFile(join(tool,'index.html'),'utf8'),readFile(join(tool,'preview.png'))]);
+    const [clip,poster]=await Promise.all([readFile(join(tool,'token-axis.mp4')),readFile(join(tool,'token-axis.webp'))]);
+    assert.equal(clip.subarray(4,8).toString(),'ftyp');
+    assert.equal(poster.subarray(8,12).toString(),'WEBP');
+    assert.match(html,/<video[^>]*playsinline[^>]*preload="none"[^>]*poster=".\/token-axis.webp"/);
+    assert.match(html,/<source src=".\/token-axis.mp4" type="video\/mp4"/);
     const tags=html.match(/<meta (?:property|name)="(?:og|twitter):[^>]+>/g).join('\n');
     assert.match(tags,/og:image" content="https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/preview\.png"/);
     assert.match(tags,/one prediction per sequence instead of per token/);

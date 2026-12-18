@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The shape fix that changes what your model predicts</title>
+<style>
+html,body{margin:0;background:#0e1720}svg{display:block;font-family:system-ui,sans-serif}text{fill:#f0f6f6}.kicker{font-size:22px;font-weight:700;letter-spacing:3px;fill:#9bdccd}.title{font-size:54px;font-weight:740;letter-spacing:-1.7px}.subtitle{font-size:26px;fill:#b6c8d2}.label{font-size:22px;font-weight:730;letter-spacing:2px}.word{font-size:27px;font-weight:670}.equation{font-size:37px;font-family:monospace;font-weight:690}.small{font-size:22px;fill:#c2d0da}.call{font-size:29px;font-weight:700}.soft{fill:#adc3ce}.mint{fill:#9be6cf}.orange{fill:#ffc79c}
+</style>
+<div id="lesson" data-composition-id="token-axis" data-start="0" data-duration="26" data-width="960" data-height="960">
+<svg id="viz" width="960" height="960" viewBox="0 0 960 960" role="img" aria-label="Rows of word features merge into one input after flattening, versus three separate outputs when the token axis is kept">
+<rect width="960" height="960" fill="#0e1720"/>
+<text x="56" y="67" class="kicker">FORGET CODE / PYTORCH</text>
+<path d="M56 91H904" stroke="#34515f"/>
+<g id="head0"><text x="56" y="164" class="title">One label for each word.</text><text x="56" y="221" class="subtitle">Start with three words. Each has four features.</text></g>
+<g id="head1" opacity="0"><text x="56" y="164" class="title">Flatten joins the rows.</text><text x="56" y="221" class="subtitle">The numbers stay. The word boundaries don’t.</text></g>
+<g id="head2" opacity="0"><text x="56" y="164" class="title">One row in. One row out.</text><text x="56" y="221" class="subtitle">The layer now scores the whole sequence.</text></g>
+<g id="head3" opacity="0"><text x="56" y="164" class="title">Keep the word axis.</text><text x="56" y="221" class="subtitle">One shared layer maps each word separately.</text></g>
+<g id="head4" opacity="0"><text x="56" y="164" class="title">One prediction per what?</text><text x="56" y="221" class="subtitle">Decide that before you change any shapes.</text></g>
+<rect x="56" y="274" width="848" height="467" rx="24" fill="#15252f" stroke="#344b59"/>
+<g id="labels"></g>
+<g id="goal"><text x="609" y="327" class="label mint">DESIRED OUTPUT</text><text x="609" y="398" class="word mint">one for Tamil</text><text x="609" y="486" class="word mint">one for lab</text><text x="609" y="574" class="word mint">one for today</text><path d="M574 355V598" stroke="#44656f" stroke-dasharray="6 6"/></g>
+<g id="flat" opacity="0"><rect x="104" y="419" width="749" height="72" rx="11" fill="#0e1720" stroke="#f8be95" stroke-width="2"/><text x="105" y="388" class="label orange">12 FEATURES IN ONE ROW</text></g>
+<g id="boxes"></g>
+<g id="bad" opacity="0"><text x="112" y="543" class="small">Linear(12, 2)</text><path d="M263 539H358l-9-8m9 8-9 8" stroke="#ffc79c" fill="none" stroke-width="2"/><rect x="390" y="516" width="47" height="47" rx="7" fill="#ffba8a"/><rect x="443" y="516" width="47" height="47" rx="7" fill="#ffba8a" opacity=".62"/><text x="522" y="545" class="word orange">1 set of 2 scores</text></g>
+<g id="good" opacity="0"><text x="584" y="327" class="label mint">2 SCORES PER WORD</text>
+<path d="M411 389H482m0 0-9-8m9 8-9 8M411 477H482m0 0-9-8m9 8-9 8M411 565H482m0 0-9-8m9 8-9 8" stroke="#9be6cf" fill="none" stroke-width="3"/>
+<text x="100" y="665" class="equation mint">Linear(4, 2)</text><text x="455" y="663" class="small">One shared layer, applied to each row</text></g>
+<g id="scores"></g>
+<g id="recap" opacity="0">
+<text x="100" y="351" class="label orange">ONE SET OF SCORES PER SEQUENCE</text>
+<text x="100" y="411" class="equation">(4, 8, 16) → (4, 3)</text>
+<text x="100" y="456" class="small">Flatten tokens × features, then Linear(128, 3).</text>
+<path d="M100 501H850" stroke="#36515e"/>
+<text x="100" y="561" class="label mint">ONE SET OF SCORES PER TOKEN</text>
+<text x="100" y="621" class="equation">(4, 8, 16) → (4, 8, 3)</text>
+<text x="100" y="666" class="small">Keep all 8 tokens. Linear(16, 3) changes the last axis.</text>
+</g>
+<g id="foot0"><text x="56" y="836" class="call">The goal: three sets of scores, not one.</text></g>
+<g id="foot1" opacity="0"><text x="56" y="836" class="call orange">A shape fix can change the task.</text></g>
+<g id="foot2" opacity="0"><text x="56" y="836" class="call mint">Same weights for each word. Separate outputs.</text></g>
+<g id="foot3" opacity="0"><text x="56" y="814" class="call mint">Try both paths in the Forget Code debugger.</text><text x="56" y="860" class="small">For a trained layer, check its expected input before changing weights.</text></g>
+<path d="M56 910H904" stroke="#344b59" stroke-width="6" stroke-linecap="round"/>
+<path id="progress" d="M56 910H904" stroke="#a1e5cc" stroke-width="6" stroke-linecap="round" stroke-dasharray="848" stroke-dashoffset="848"/>
+</svg></div>
+<script src="./gsap.min.js"></script>
+<script>
+const ns="http://www.w3.org/2000/svg";const by=id=>document.getElementById(id);
+const make=(tag, attrs, node, text)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));if(text)e.textContent=text;node.appendChild(e);return e;};
+const palette=["#66d8c6","#86b8fa","#e0a9ee"], values=[.92,.5,.76,.4,.46,.9,.62,.72,.75,.4,.58,.92];
+const cells=[];
+["Tamil","lab","today"].forEach((word,r)=>{
+ make("text",{x:102,y:398+r*88,class:"word"},by("labels"),word);
+ for(let c=0;c<4;c++){
+  let x=247+c*37,y=374+r*88;
+  let e=make("rect",{x,y,width:29,height:29,rx:5,fill:palette[r],opacity:values[r*4+c]},by("boxes"));
+  cells.push({e,x,y});
+ }
+ for(let c=0;c<2;c++)make("rect",{x:587+c*46,y:369+r*88,width:38,height:38,rx:5,fill:palette[r],opacity:c===0?.9:.48,class:"score"},by("scores"));
+});
+const t=gsap.timeline({paused:true});
+window.__timelines=window.__timelines||{};window.__timelines["token-axis"]=t;
+const change=(out,into,p)=>t.to(out,{opacity:0,duration:.22},p).to(into,{opacity:1,duration:.28},p+.2);
+gsap.set(".score",{autoAlpha:0});
+t.to("#progress",{attr:{"stroke-dashoffset":0},duration:26,ease:"none"},0);
+change("#head0","#head1",4);
+change("#goal","#flat",4.05);
+change("#foot0","#foot1",4.2);
+cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x:122+i*60,y:437,width:39,height:39},duration:1.1,ease:"power2.inOut"},4.65+i*.055));
+t.to("#labels",{opacity:0,duration:.26},4.2);
+change("#head1","#head2",8.25);
+t.to("#bad",{opacity:1,duration:.55},8.85);
+change("#head2","#head3",12.75);
+t.to("#flat,#bad",{opacity:0,duration:.35},12.9);
+cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x,y,width:29,height:29},duration:1.08,ease:"power2.inOut"},13.1+i*.042));
+t.to("#labels,#good",{opacity:1,duration:.42},14.4);
+change("#foot1","#foot2",14.6);
+t.to(".score",{autoAlpha:1,duration:.4,stagger:{each:.4,grid:[3,2],axis:"y"}},15.1);
+change("#head3","#head4",19.2);
+t.to("#labels,#boxes,#good,#scores",{opacity:0,duration:.25},19.2);
+t.to("#recap",{opacity:1,duration:.46},19.48);
+change("#foot2","#foot3",19.4);
+</script></html>
