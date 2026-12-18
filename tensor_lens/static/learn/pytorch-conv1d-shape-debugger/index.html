@@ -72,5 +72,6 @@ y = layer(x.transpose(1, 2))  # batch, features, time
 assert y.shape == (2, 64, 65)</code></pre>
 <p>Transpose only if the data producer really put time before channels. A numerical match doesn’t prove the axes are in the right order. If the declared channel count still disagrees, check preprocessing and the layer’s <code>in_channels</code>; a reshape won’t supply missing features.</p>
 <p class="muted">References: <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv1d.html">PyTorch Conv1d documentation</a> and <a href="https://discuss.pytorch.org/t/given-groups-1-weight-of-size-64-32-4-expected-input-1-64-128-to-have-32-channels-but-got-64-channels-instead/191908">a PyTorch forum case that prompted this example</a>.</p>
+<p class="muted"><a href="https://github.com/ForgetCodeAI/forgetcode-website/issues/new?template=debugging-case.md">Suggest a debugging case</a> (public GitHub issue). Use made-up dimensions; don’t include private data or full tracebacks.</p>
 <script type="module" src="./ui.mjs"></script>
 </main></body></html>
