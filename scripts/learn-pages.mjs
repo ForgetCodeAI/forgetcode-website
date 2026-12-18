@@ -32,6 +32,7 @@ const discoverable={
 };
 const staticRoute=id=>'/learn/'+id+'/';
 const shapeRoute='/learn/pytorch-linear-shape-debugger/';
+const convRoute='/learn/pytorch-conv1d-shape-debugger/';
 const lossRoute='/learn/pytorch-validation-loss-auditor/';
 const timeSplitRoute='/learn/time-series-label-leakage/';
 const backpropTitle='Backpropagation: Change One Weight, See the Loss';
@@ -58,7 +59,7 @@ export async function writeLearnPages(out,template,articles){
   const extra=articles.filter(a=>Object.hasOwn(discoverable,a.id)).map(article=>({article,...discoverable[article.id],route:staticRoute(article.id)}));
   const catalogLinks=extra.map(({article,title,route})=>'<p><a data-learn-id="'+article.id+'" href="'+route+'">'+escapeHTML(title)+'</a></p>').join('');
   const entry='<section id="staticDirectory" class="prose" aria-label="Featured lessons"><h1>Read the idea. See the computation.</h1><p>Visual lessons for engineers.</p><p><a data-learn-id="cross-entropy" href="'+learnRoute+'">'+escapeHTML(article.title)+'</a></p><p><a href="'+backpropRoute+'">'+backpropTitle+'</a></p>'+catalogLinks+'</section>';
-  const home=insert(template,'<section id="homePage"',entry.replace('</section>','<p><a href="'+shapeRoute+'">PyTorch shape debugger</a></p><p><a href="'+lossRoute+'">PyTorch validation loss auditor</a></p><p><a href="'+timeSplitRoute+'">Time-series training label checker</a></p></section>'));
+  const home=insert(template,'<section id="homePage"',entry.replace('</section>','<p><a href="'+shapeRoute+'">PyTorch Linear shape debugger</a></p><p><a href="'+convRoute+'">PyTorch Conv1d channel debugger</a></p><p><a href="'+lossRoute+'">PyTorch validation loss auditor</a></p><p><a href="'+timeSplitRoute+'">Time-series training label checker</a></p></section>'));
   const title='Cross-Entropy Loss: A Visual Guide with PyTorch | Forget Code';
   const description='See why accuracy is not enough, calculate cross-entropy from three illustrated predictions, and verify the result with PyTorch.';
   const metadata='<link rel="canonical" href="'+origin+learnRoute+'"><meta name="description" content="'+description+'"><meta property="og:type" content="article"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+origin+learnRoute+'">';
@@ -91,7 +92,7 @@ export async function writeLearnPages(out,template,articles){
   await mkdir(fibDir,{recursive:true});
   const lossDir=resolve(out,'learn','pytorch-validation-loss-auditor');
   await mkdir(lossDir,{recursive:true});
-  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
+  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,convRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
   await Promise.all([
     ...[['loss-audit.html','index.html'],['loss-audit.mjs','loss-audit.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(lossDir,target),body))),
