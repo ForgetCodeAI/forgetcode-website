@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyTorch Conv1d Channel Mismatch Debugger | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/pytorch-conv1d-shape-debugger/">
+<meta name="description" content="See which axis PyTorch Conv1d reads as channels, compare NLC and NCL formats, and check grouped convolution without uploading your input.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:48rem;margin:auto;padding:1.3rem 1rem 3rem}a{color:#b8c5ff}.kicker{color:#9bead3;font-weight:700;margin:1.5rem 0 .2rem}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.08;margin:.4rem 0}h2{font-size:1.3rem;margin:.2rem 0}.card{background:#1b2940;border:1px solid #586981;border-radius:12px;padding:1rem;margin:1rem 0}.row,.inputs,.buttons,.axes{display:flex;flex-wrap:wrap;gap:.65rem}.row>*{flex:1 1 12rem}.inputs>*{flex:1 1 8rem}label{display:block;font-weight:650}input,select,button{min-height:44px;font:inherit;color:inherit;border:1px solid #8394b0;border-radius:6px;background:#101827;padding:.45rem .6rem}input,select{display:block;width:100%;margin:.22rem 0 .55rem}button{cursor:pointer;background:#274660}button[type=submit]{background:#9bead3;color:#142b25;font-weight:750}button[aria-pressed=true]{border-color:#9bead3}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}summary::before{content:"▸";margin-right:.45em}details[open]>summary::before{content:"▾"}:focus-visible{outline:3px solid #9bead3;outline-offset:3px}.dim{border:1px solid #6682a1;border-radius:8px;padding:.35rem .65rem;min-width:5rem;text-align:center}.dim b,.dim span{display:block}.dim b{font-size:1.3rem}.dim.alert{color:#ffd5b5;background:#633b30;border-color:#eaa586}.dim.good{color:#bcffe9;background:#21473f;border-color:#8aeacf}.dim span,.muted{color:#c9d6e9}.error{color:#ffd5b5}pre{overflow:auto;background:#101827;border-radius:8px;padding:.75rem}code{overflow-wrap:anywhere}
+</style>
+</head>
+<body><main>
+<nav aria-label="Tools"><a href="/">Forget Code</a> · <a href="/learn/pytorch-linear-shape-debugger/">Check a Linear shape error</a></nav>
+<p class="kicker">PyTorch shape debugger · Conv1d</p>
+<h1>Why does Conv1d think I have 128 channels?</h1>
+<p>Imagine a batch of 2 time series. Each has <strong>128 time steps</strong> and <strong>32 features</strong>. Your data arrives as <code>[2, 128, 32]</code>. But Conv1d expects <em>batch, channels, length</em>. It reads the middle axis as channels, even if that axis really means time.</p>
+
+<form class="card" id="check" novalidate>
+<h2>Try your own shape</h2>
+<div class="buttons">
+<button type="button" data-case="sequence" aria-pressed="true">Time steps read as channels</button>
+<button type="button" data-case="square" aria-pressed="false">Same shape, wrong values</button>
+<button type="button" data-case="grouped" aria-pressed="false">Grouped channel mismatch</button>
+</div>
+<div class="row">
+<label>Shape just before Conv1d <input name="shape" value="2, 128, 32" required maxlength="60" spellcheck="false"></label>
+<label>What the axes actually mean
+<select name="layout"><option value="NLC">Batch, length, channels</option><option value="NCL">Batch, channels, length</option></select></label>
+</div>
+<details id="layer">
+<summary>Layer settings</summary>
+<p>In an error with <code>weight of size [64, 32, 4]</code>, these numbers are output channels, input channels <em>per group</em>, and kernel size.</p>
+<div class="inputs" id="settings">
+<label>Channels per group <input name="channelsPerGroup" type="number" min="1" max="1000000" required value="32"></label>
+<label>Output channels <input name="outChannels" type="number" min="1" max="1000000" required value="64"></label>
+<label>Groups <input name="groups" type="number" min="1" max="1000000" required value="1"></label>
+<label>Kernel size <input name="kernel" type="number" min="1" max="1000000" required value="4"></label>
+<label>Stride <input name="stride" type="number" min="1" max="1000000" required value="2"></label>
+<label>Padding <input name="padding" type="number" min="0" max="1000000" required value="2"></label>
+<label>Dilation <input name="dilation" type="number" min="1" max="1000000" required value="1"></label>
+</div>
+</details>
+<button type="submit">Check shape</button>
+<p class="muted">Runs in your browser. Nothing you enter is uploaded. Supports batched, ordinary Conv1d with numeric padding.</p>
+</form>
+
+<section class="card" aria-labelledby="result" aria-live="polite">
+<h2 id="result">Follow the axes</h2>
+<p id="problem" class="error" hidden></p>
+<div id="view">
+<p>What the layer reads if you pass the tensor unchanged</p>
+<div id="before" class="axes">
+<div class="dim"><span>Batch</span><b>2</b></div><div class="dim alert"><span>Channels</span><b>128</b></div><div class="dim"><span>Length</span><b>32</b></div>
+</div>
+<p id="step">Swap axes 1 and 2 with <code>x.transpose(1, 2)</code>. This moves the feature axis; reshaping does not.</p>
+<div id="after" class="axes">
+<div class="dim"><span>Batch</span><b>2</b></div><div class="dim good"><span>Channels</span><b>32</b></div><div class="dim"><span>Length</span><b>128</b></div>
+</div>
+<p id="square-note" hidden></p>
+<p id="out"><strong>Output: [2, 64, 65].</strong> Two sequences, 64 output channels, 65 time positions.</p>
+</div>
+</section>
+
+<h2>Verify the first case in PyTorch</h2>
+<pre tabindex="0"><code>import torch
+from torch import nn
+
+x = torch.randn(2, 128, 32)  # batch, time, features
+layer = nn.Conv1d(32, 64, kernel_size=4, stride=2, padding=2)
+# layer(x) would read 128 input channels and fail.
+y = layer(x.transpose(1, 2))  # batch, features, time
+assert y.shape == (2, 64, 65)</code></pre>
+<p>Transpose only if the data producer really put time before channels. A numerical match doesn’t prove the axes are in the right order. If the declared channel count still disagrees, check preprocessing and the layer’s <code>in_channels</code>; a reshape won’t supply missing features.</p>
+<p class="muted">References: <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv1d.html">PyTorch Conv1d documentation</a> and <a href="https://discuss.pytorch.org/t/given-groups-1-weight-of-size-64-32-4-expected-input-1-64-128-to-have-32-channels-but-got-64-channels-instead/191908">a PyTorch forum case that prompted this example</a>.</p>
+<script type="module" src="./ui.mjs"></script>
+</main></body></html>
