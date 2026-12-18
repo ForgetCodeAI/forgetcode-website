@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete One Remote File in SFTP | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/sftp-remove-file/">
+<meta name="description" content="Verify the remote folder and file before removing a single file in OpenSSH SFTP.">
+<style>*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#17223a;font:1.0625rem/1.6 system-ui}main{max-width:45rem;margin:auto;padding:1.3rem 1rem 3rem}a{color:#2447a4}h1{font-size:clamp(1.8rem,6vw,2.75rem);line-height:1.12}h2{font-size:1.3rem}pre{overflow:auto;background:#eef2fb;border:1px solid #cbd5e7;border-radius:10px;padding:1rem}table{width:100%;border-collapse:collapse;overflow-wrap:anywhere}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #cbd5e7}caption{text-align:left;font-weight:700}li+li{margin-top:.45rem}:focus-visible{outline:3px solid #2447a4;outline-offset:3px}</style>
+</head><body><main><nav aria-label="Site"><a href="/">← Forget Code</a></nav>
+<h1>Delete One Remote File in SFTP</h1>
+<p>The <code>sftp&gt;</code> prompt is connected to the remote machine. At this prompt, <code>rm</code> removes the <strong>remote</strong> file. At your local shell, <code>rm</code> is a different command.</p>
+<h2>Look first, then delete</h2>
+<p>This example uses a disposable test file. In your session, replace it with the exact file you intend to remove.</p>
+<pre tabindex="0"><code>sftp&gt; pwd
+sftp&gt; ls -l "/incoming/demo old.csv"
+sftp&gt; rm "/incoming/demo old.csv"
+sftp&gt; ls -l "/incoming"</code></pre>
+<ol><li><code>pwd</code> confirms the remote working directory; <code>lpwd</code> would show the local one.</li><li>Confirm the file listing agrees with the name and folder you expect. Quoting preserves the space in the name.</li><li>Remove that exact file, then verify it no longer appears. Avoid wildcards for a one-file cleanup.</li></ol>
+<p>Assume there is no undo. For a directory, OpenSSH SFTP uses <code>rmdir</code> for an empty directory instead. If removal is denied, ask the server owner to check your permissions on the containing directory.</p>
+<p>Reference: <a href="https://man.openbsd.org/sftp.1">OpenSSH SFTP manual</a>.</p>
+</main></body></html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teradata Error 3523: Check the View Owner’s Grant Option | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/teradata-view-grant-option/">
+<meta name="description" content="Why a Teradata view can work for its owner but fail for readers, and what privilege to check.">
+<style>*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#17223a;font:1.0625rem/1.6 system-ui}main{max-width:45rem;margin:auto;padding:1.3rem 1rem 3rem}a{color:#2447a4}h1{font-size:clamp(1.8rem,6vw,2.75rem);line-height:1.12}h2{font-size:1.3rem}pre{overflow:auto;background:#eef2fb;border:1px solid #cbd5e7;border-radius:10px;padding:1rem}table{width:100%;border-collapse:collapse;overflow-wrap:anywhere}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #cbd5e7}caption{text-align:left;font-weight:700}li+li{margin-top:.45rem}:focus-visible{outline:3px solid #2447a4;outline-offset:3px}</style>
+</head><body><main><nav aria-label="Site"><a href="/">← Forget Code</a></nav>
+<h1>Teradata Error 3523: Check the View Owner’s Grant Option</h1>
+<p>A teammate can select from a view on their account, but your query gets <strong>3523</strong> and names a base table. Start with the <em>owner of the view</em>, not your login.</p>
+<h2>Trace one example</h2>
+<table><caption>Reader → published view → source table</caption><thead><tr><th scope="col">Object or person</th><th scope="col">What to check</th></tr></thead><tbody>
+<tr><th scope="row">Reporting user</th><td>Can select from <code>reporting.sales_summary</code>.</td></tr>
+<tr><th scope="row"><code>reporting</code>, the immediate view owner</th><td>Has the required <code>SELECT WITH GRANT OPTION</code> on <code>sales.orders</code>.</td></tr>
+<tr><th scope="row"><code>sales.orders</code></th><td>The source object named in the error. Check other view dependencies too.</td></tr></tbody></table>
+<p>Plain <code>SELECT</code> can let the owner read the table directly. For another user to read through the view, Teradata also checks the view owner's authority on the objects underneath it. The person who ran <code>CREATE VIEW</code> is not necessarily the immediate owner.</p>
+<h2>Ask the owner or DBA to verify the missing link</h2>
+<p>Send the exact error, the database containing the view, and the named dependency. Ask whether the view owner's grant authority is missing on that specific object. If policy allows adding it, grant it only where required. Don’t give every report reader access to the raw table or ask for database-wide grant authority as a workaround.</p>
+<p>If the error names another privilege, such as <code>EXECUTE FUNCTION</code>, check that privilege instead. See <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_VMware/SQL-Data-Definition-Language-Syntax-and-Examples/View-Statements/CREATE-VIEW-and-REPLACE-VIEW">Teradata’s documented view privileges</a>.</p>
+</main></body></html>
