@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "functions": {"api/**/*.js": {"maxDuration": 60, "includeFiles": "lib/*.json"}},
   "redirects": [
+    {"source": "/teradata/1573-bteq-logon", "destination": "/learn/teradata-bteq-logon/", "permanent": true},
     {"source":"/sftp/1120-rm-delete-files-on-the-remote-server","destination":"/learn/sftp-remove-file/","permanent":true},
     {"source":"/Teradata/1505-Error-3523-User-does-not-have-Select-Grant-Option-on-the-table","destination":"/learn/teradata-view-grant-option/","permanent":true},
     {"source": "/c/188-fibonacci-series-using-recursion", "destination": "/learn/fibonacci-recursion/", "permanent": true},

@@ -100,7 +100,7 @@ export async function writeLearnPages(out,template,articles){
   await mkdir(fibDir,{recursive:true});
   const lossDir=resolve(out,'learn','pytorch-validation-loss-auditor');
   await mkdir(lossDir,{recursive:true});
-  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/','/learn/teradata-view-grant-option/','/learn/sftp-remove-file/',learnRoute,backpropRoute,logitsRoute,shapeRoute,convRoute,grayscaleRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
+  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/','/learn/teradata-bteq-logon/','/learn/teradata-view-grant-option/','/learn/sftp-remove-file/',learnRoute,backpropRoute,logitsRoute,shapeRoute,convRoute,grayscaleRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
   await Promise.all([
     ...[['loss-audit.html','index.html'],['loss-audit.mjs','loss-audit.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(lossDir,target),body))),

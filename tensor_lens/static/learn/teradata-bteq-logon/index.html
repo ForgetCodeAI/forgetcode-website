@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teradata BTEQ .LOGON: Sign In and Verify Your Connection | Forget Code</title>
+<link rel="canonical" href="https://forgetcode.com/learn/teradata-bteq-logon/">
+<meta name="description" content="Connect to Teradata with BTEQ .LOGON, enter your password at the interactive prompt, and run SELECT USER to verify the session.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:46rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac7ff}h1{font-size:clamp(1.8rem,6vw,2.8rem);line-height:1.12}h2{font-size:1.3rem}code{font-family:ui-monospace,monospace}pre{overflow-x:auto;background:#1b2940;border:1px solid #596c88;border-radius:10px;padding:1rem}table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #62738a;padding:.55rem}caption{text-align:left;font-weight:700}summary{padding:.6rem 0;cursor:pointer;font-weight:700}:focus-visible{outline:3px solid #adf4dc;outline-offset:3px}
+</style>
+</head>
+<body><main>
+<nav><a href="/">← Forget Code</a></nav>
+<h1>How to log on to Teradata from BTEQ</h1>
+<p><code>.LOGON</code> opens a database session. For a quick connection check, start BTEQ and let it prompt for the password instead of putting the password in your command.</p>
+<h2>1. Sign in interactively</h2>
+<p>Run <code>bteq</code> in your terminal. At the BTEQ prompt, enter:</p>
+<pre tabindex="0"><code>.LOGON your-system/your-user;</code></pre>
+<p>Replace <code>your-system</code> with the Teradata system name (TDPID) provided by your administrator and <code>your-user</code> with your database user name. For a standard username-and-password logon, type your password only when BTEQ prompts for it. If your site uses another sign-in mechanism, follow its BTEQ instructions.</p>
+<h2>2. Check which user is connected</h2>
+<p>After BTEQ reports a successful logon, run this read-only query. It returns the user name of the current session, without reading any application table.</p>
+<pre tabindex="0"><code>SELECT USER;</code></pre>
+<p>Type <code>.QUIT</code> when you’re finished.</p>
+<h2>What changes in batch mode?</h2>
+<p>When BTEQ reads commands from a file, there is no one to answer an interactive password prompt. Put the batch <code>.LOGON</code> command on one line, using the authentication method your administrator approves for unattended jobs. On supported network clients, Teradata Wallet can provide a credential by reference. Never put a real password in the script, shell command, or logs.</p>
+<p>Teradata documentation: <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_Lake_VMware/Basic-Teradata-Query-Reference-20.00/Starting-and-Exiting-BTEQ/Logging-On-Database-Sessions/Logging-On-in-Interactive-Mode">Interactive BTEQ logon</a> · <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_Lake_VMware/Basic-Teradata-Query-Reference-20.00/Using-BTEQ/Using-Scripts-Run-Files-Macros-and-Stored-Procedures/Creating-and-Using-Scripts/Creating-a-Script">BTEQ scripts</a> · <a href="https://docs.teradata.com/r/Enterprise_IntelliFlex_VMware/SQL-Functions-Expressions-and-Predicates/Built-In-Functions/USER/Examples/Example-Identifying-the-User-Name">The USER function</a>.</p>
+</main></body>
+</html>
