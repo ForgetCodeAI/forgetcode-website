@@ -238,3 +238,21 @@ body{background:#fff}
 .article-code pre{margin:0;padding:13px 14px;max-width:100%;overflow-x:auto;background:#f3f7f9;color:#203b4d;border-radius:0 0 8px 8px}
 .article-code pre code{background:none;padding:0;white-space:pre;font:13px/1.55 var(--mono)}
 .article-code figcaption{margin-top:9px}
+
+/* The tools are quick entry points, not four competing hero cards. */
+@media(max-width:540px){
+  .home-view #articleMain{padding-top:22px}
+  .directory-heading{margin-bottom:20px}
+  .directory-heading h1{font-size:30px;max-width:none;margin-bottom:8px}
+  .directory-search{margin-top:14px}
+  .home-tools{margin-bottom:24px}
+  .home-tools h2{font-size:18px;margin-bottom:8px}
+  .home-tool-grid{gap:0;border:1px solid #d8dfe4;border-radius:12px;background:#fff}
+  .home-tool-grid .directory-playground{min-height:62px;padding:10px 12px;gap:8px;border:0;border-radius:0}
+  .home-tool-grid .directory-playground:first-child{border-radius:11px 11px 0 0}
+  .home-tool-grid .directory-playground:last-child{border-radius:0 0 11px 11px}
+  .home-tool-grid .directory-playground+.directory-playground{border-top:1px solid #d8dfe4}
+  .home-tool-grid .playground-copy{gap:2px}
+  .home-tool-grid .playground-copy strong{font-size:15px;line-height:1.25}
+  .home-tool-grid .playground-copy>span{font-size:12px;line-height:1.35}
+}
