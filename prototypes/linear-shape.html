@@ -14,13 +14,14 @@
 <meta property="og:image:alt" content="Flattening matches the linear layer for one prediction per image, but loses the token axis for one prediction per token.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:46rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#aebeff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.09;margin:.5rem 0}h2{font-size:1.2rem;margin:.3rem 0}p{margin:.55rem 0 1rem}.kicker{color:#94ecce;font-weight:700;margin:1.5rem 0 .25rem}form,.card{background:#1b2940;border:1px solid #586981;border-radius:12px;padding:1rem;margin:1rem 0}label{display:block;font-weight:700;margin:.25rem 0}textarea,input,button{font:inherit;color:inherit;border:1px solid #7c91ad;border-radius:6px;padding:.5rem .7rem}textarea,input{display:block;width:100%;background:#101827;min-height:44px;margin-bottom:.85rem}textarea{resize:vertical}button{min-height:44px;background:#274660;cursor:pointer;margin:0 .25rem .35rem 0}button[type=submit]{background:#95e6ce;color:#10201d;font-weight:750}.muted{color:#c5d1e6;font-size:.94rem}:focus-visible{outline:3px solid #95e6ce;outline-offset:3px}.equation{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font:700 clamp(1rem,4vw,1.4rem)/1.5 monospace;margin:.75rem 0}.matrix{display:inline-flex;align-items:center;gap:.25rem;border:1px solid #586981;border-radius:6px;padding:.35rem}.wrong{color:#ffd2ad;background:#663a2c;padding:.14rem .32rem;border-radius:.25rem}.output{font-weight:750;color:#a7f2dc}.error{color:#ffd2ad}code{overflow-wrap:anywhere}ul{padding-left:1.4rem}li+li{margin-top:.6rem}
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:46rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#aebeff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.09;margin:.5rem 0}h2{font-size:1.2rem;margin:.3rem 0}p{margin:.55rem 0 1rem}.kicker{color:#94ecce;font-weight:700;margin:1.5rem 0 .25rem}form,.card{background:#1b2940;border:1px solid #586981;border-radius:12px;padding:1rem;margin:1rem 0}label{display:block;font-weight:700;margin:.25rem 0}textarea,input,button{font:inherit;color:inherit;border:1px solid #7c91ad;border-radius:6px;padding:.5rem .7rem}textarea,input{display:block;width:100%;background:#101827;min-height:44px;margin-bottom:.85rem}textarea{resize:vertical}button{min-height:44px;background:#274660;cursor:pointer;margin:0 .25rem .35rem 0}button[type=submit]{background:#95e6ce;color:#10201d;font-weight:750}.muted{color:#c5d1e6;font-size:.94rem}:focus-visible{outline:3px solid #95e6ce;outline-offset:3px}.equation{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font:700 clamp(1rem,4vw,1.4rem)/1.5 monospace;margin:.75rem 0}.matrix{display:inline-flex;align-items:center;gap:.25rem;border:1px solid #586981;border-radius:6px;padding:.35rem}.wrong{color:#ffd2ad;background:#663a2c;padding:.14rem .32rem;border-radius:.25rem}.output{font-weight:750;color:#a7f2dc}.error{color:#ffd2ad}code{overflow-wrap:anywhere}pre{overflow:auto}#study-challenge details+details{margin-top:1rem}#study-challenge summary{padding:.35rem 0}ul{padding-left:1.4rem}li+li{margin-top:.6rem}
 </style>
 <main>
 <a href="/learn/tensor-shapes/">← Tensor shapes lesson</a>
 <p class="kicker">A PyTorch debugging tool</p>
 <h1>Why won’t these shapes multiply?</h1>
 <p>Paste the error from <code>nn.Linear</code>. See the two numbers that need to match. Then test whether flattening your input would actually fix it.</p>
+<p><a href="#study-challenge">Try the one-minute PyTorch challenge</a></p>
 <form id="form">
 <label for="err">PyTorch error</label>
 <textarea id="err" rows="2" spellcheck="false" maxlength="3000" required>RuntimeError: mat1 and mat2 shapes cannot be multiplied (56x28 and 784x10)</textarea>
@@ -41,6 +42,32 @@
 <h2>Choose the output you actually want</h2>
 <ul><li id="keep"></li><li id="flat"></li><li id="single" hidden></li></ul>
 </div>
+</section>
+<section class="card" id="study-challenge" aria-labelledby="challenge-title">
+<h2 id="challenge-title">One-minute challenge: the code runs. Is it right?</h2>
+<p><code>x</code> has shape <code>(4, 8, 16)</code>: 4 sequences, 8 tokens each, 16 features per token. You want 3 scores <strong>per token</strong>. A teammate runs <code>nn.Linear(128, 3)(x.flatten(1))</code>. What shape comes out, and does it meet the goal?</p>
+<details>
+<summary>Reveal the answer</summary>
+<p><strong>It returns <code>(4, 3)</code>, one set of scores per sequence.</strong> Flattening keeps the 4 batch items but joins the 8 tokens and 16 features into a single axis of length 128. The Linear layer sees four rows, not 32 distinct tokens.</p>
+<p>For a new per-token layer, run <code>nn.Linear(16, 3)(x)</code> without flattening. It changes only the last axis, giving <strong><code>(4, 8, 3)</code></strong>. If the 128-wide layer comes from a trained model, check how the model expects its input to be built instead of silently replacing its weights.</p>
+<pre><code>import torch
+from torch import nn
+
+x = torch.zeros(4, 8, 16)
+print(nn.Linear(128, 3)(x.flatten(1)).shape)  # [4, 3]
+print(nn.Linear(16, 3)(x).shape)              # [4, 8, 3]</code></pre>
+<p><a id="challenge-case" href="#case=32,16,128,3;4,8,16">Compare both paths in the debugger</a>.</p>
+</details>
+<details>
+<summary>Share in WhatsApp or Slack</summary>
+<p>Copy the puzzle, then paste it into a chat. It doesn’t include your debugger input or send anything automatically.</p>
+<label for="challenge-message">Message to share</label>
+<textarea id="challenge-message" rows="6" readonly>One-minute PyTorch puzzle: x has shape (4, 8, 16): 4 sequences, 8 tokens each, 16 features per token. You need 3 scores per token. A teammate runs nn.Linear(128, 3)(x.flatten(1)). What shape comes out? Does it meet the goal, and why?
+
+Reveal the answer when you’re ready: https://forgetcode.com/learn/pytorch-linear-shape-debugger/#study-challenge</textarea>
+<button type="button" id="copy-challenge" hidden>Copy challenge</button>
+<p id="challenge-status" class="muted" role="status"></p>
+</details>
 </section>
 <section class="card" aria-labelledby="share">
 <h2 id="share">Share this diagnosis</h2>
@@ -145,7 +172,21 @@ function load(){
   render();
   if(failed)by('share-status').textContent='Could not open that diagnosis link.';
 }
-by('upstream-example').addEventListener('click', () => requestAnimationFrame(() => by('report').focus()));
+for(const id of ['upstream-example','challenge-case']){
+  by(id).addEventListener('click',()=>requestAnimationFrame(()=>by('report').focus()));
+}
+by('copy-challenge').hidden=false;
+by('copy-challenge').onclick=async()=>{
+  const message=by('challenge-message');
+  try {
+    await navigator.clipboard.writeText(message.value);
+    by('challenge-status').textContent='Challenge copied. Paste it into WhatsApp or Slack.';
+  } catch {
+    message.focus();
+    message.select();
+    by('challenge-status').textContent='Copy the selected challenge, then paste it into your chat.';
+  }
+};
 window.addEventListener('hashchange',load);
 load();
 </script>
