@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import {readFile} from "node:fs/promises";
 import assert from 'node:assert/strict';
-import {auditLoss} from '../prototypes/loss-audit.mjs';
+import {auditLoss,exampleLosses,rebatchExample} from '../prototypes/loss-audit.mjs';
 const approx=(a,b)=>assert(Math.abs(a-b)<1e-12);
 test('an equal vote per batch can pick the wrong checkpoint',()=>{
   const {targets,summaries:[a,b]}=auditLoss('64,.4,.55\n4,1.4,.55');
@@ -49,4 +49,25 @@ test('checkpoint worksheet exercises the same calculator with new inputs',async(
   approx(split.summaries[0].perTarget,first.summaries[0].perTarget);
   assert.match(worksheet,/0\.3636[\s\S]+0\.5333/);
   assert.match(html,/href="\.\/exercise\.md" download/);
+});
+
+
+test('moving the divider can reverse naive ranking without changing any loss or correct mean',()=>{
+  assert.deepEqual(exampleLosses,[
+    [...Array(8).fill(.2),.9,.9],
+    [...Array(8).fill(.4),.3,.3],
+  ]);
+  const equal=rebatchExample(5),unequal=rebatchExample(8);
+  assert.deepEqual(equal.rows.map(x=>x.count),[5,5]);
+  assert.deepEqual(unequal.rows.map(x=>x.count),[8,2]);
+  for(const r of [equal,unequal]){
+    assert.equal(r.targets,10);
+    approx(r.summaries[0].perTarget,.34);
+    approx(r.summaries[1].perTarget,.38);
+  }
+  approx(equal.summaries[0].mean,.34);
+  approx(equal.summaries[1].mean,.38);
+  approx(unequal.summaries[0].mean,.55);
+  approx(unequal.summaries[1].mean,.35);
+  assert.throws(()=>rebatchExample(9),/Choose/);
 });

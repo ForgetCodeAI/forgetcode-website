@@ -114,3 +114,22 @@ test('the token-axis walkthrough has explanatory social metadata and an image',a
     assert.equal(image.readUInt32BE(20),630);
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+
+test('the validation loss entry point includes keyboard-native re-batching without replacing the auditor',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-rebatch-'));
+  try {
+    const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,[article]);
+    const route=join(dir,'learn','pytorch-validation-loss-auditor');
+    const page=await readFile(join(route,'index.html'),'utf8');
+    assert.match(page,/<link rel="canonical" href="https:\/\/forgetcode\.com\/learn\/pytorch-validation-loss-auditor\/"/);
+    assert.match(page,/<legend>Split the same 10 examples<\/legend>[\s\S]+name="rebatch-split" value="5" checked[\s\S]+name="rebatch-split" value="8"/);
+    assert.match(page,/<noscript>.*0\.55 vs\. 0\.35.*0\.34 vs\. 0\.38/);
+    assert.match(page,/<textarea id="rows"[^>]+>64, 0\.4, 0\.55\n4, 1\.4, 0\.55<\/textarea>/);
+    assert.match(page,/id="unequal">Short final batch[\s\S]+id="equal">Equal batch sizes/);
+    const script=await readFile(join(route,'loss-audit.mjs'),'utf8');
+    assert.equal(script,await readFile(new URL('../prototypes/loss-audit.mjs',import.meta.url),'utf8'));
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});
