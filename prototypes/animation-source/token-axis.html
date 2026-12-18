@@ -9,9 +9,9 @@ html,body{margin:0;background:#0e1720}svg{display:block;font-family:system-ui,sa
 <rect width="960" height="960" fill="#0e1720"/>
 <text x="56" y="67" class="kicker">FORGET CODE / PYTORCH</text>
 <path d="M56 91H904" stroke="#34515f"/>
-<g id="head0"><text x="56" y="164" class="title">One label for each word.</text><text x="56" y="221" class="subtitle">Start with three words. Each has four features.</text></g>
-<g id="head1" opacity="0"><text x="56" y="164" class="title">Flatten joins the rows.</text><text x="56" y="221" class="subtitle">The numbers stay. The word boundaries don’t.</text></g>
-<g id="head2" opacity="0"><text x="56" y="164" class="title">One row in. One row out.</text><text x="56" y="221" class="subtitle">The layer now scores the whole sequence.</text></g>
+<g id="head0"><text x="56" y="164" class="title">3 words in.</text><text x="56" y="221" class="subtitle">The task: one label for each word.</text></g>
+<g id="head1" opacity="0"><text x="56" y="164" class="title">The numbers stay.</text><text x="56" y="221" class="subtitle">Flatten joins the rows into a single vector.</text></g>
+<g id="head2" opacity="0"><text x="56" y="164" class="title">1 prediction out.</text><text x="56" y="221" class="subtitle">The layer scores the sequence, not each word.</text></g>
 <g id="head3" opacity="0"><text x="56" y="164" class="title">Keep the word axis.</text><text x="56" y="221" class="subtitle">One shared layer maps each word separately.</text></g>
 <g id="head4" opacity="0"><text x="56" y="164" class="title">One prediction per what?</text><text x="56" y="221" class="subtitle">Decide that before you change any shapes.</text></g>
 <rect x="56" y="274" width="848" height="467" rx="24" fill="#15252f" stroke="#344b59"/>
@@ -60,19 +60,20 @@ window.__timelines=window.__timelines||{};window.__timelines["token-axis"]=t;
 const change=(out,into,p)=>t.to(out,{opacity:0,duration:.22},p).to(into,{opacity:1,duration:.28},p+.2);
 gsap.set(".score",{autoAlpha:0});
 t.to("#progress",{attr:{"stroke-dashoffset":0},duration:26,ease:"none"},0);
-change("#head0","#head1",4);
-change("#goal","#flat",4.05);
-change("#foot0","#foot1",4.2);
-cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x:122+i*60,y:437,width:39,height:39},duration:1.1,ease:"power2.inOut"},4.65+i*.055));
-t.to("#labels",{opacity:0,duration:.26},4.2);
-change("#head1","#head2",8.25);
-t.to("#bad",{opacity:1,duration:.55},8.85);
-change("#head2","#head3",12.75);
-t.to("#flat,#bad",{opacity:0,duration:.35},12.9);
-cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x,y,width:29,height:29},duration:1.08,ease:"power2.inOut"},13.1+i*.042));
-t.to("#labels,#good",{opacity:1,duration:.42},14.4);
-change("#foot1","#foot2",14.6);
-t.to(".score",{autoAlpha:1,duration:.4,stagger:{each:.4,grid:[3,2],axis:"y"}},15.1);
+change("#head0","#head2",.37);
+change("#goal","#flat",.14);
+change("#foot0","#foot1",.77);
+cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x:122+i*60,y:437,width:39,height:39},duration:.57,ease:"power2.inOut"},.13+i*.029));
+t.to("#labels",{opacity:0,duration:.25},.15);
+t.to("#bad",{opacity:1,duration:.23},.9);
+change("#head2","#head1",3.25);
+t.to("#bad",{opacity:.55,duration:.35},3.75);
+change("#head1","#head3",8.75);
+t.to("#flat,#bad",{opacity:0,duration:.35},8.9);
+cells.forEach(({e,x,y},i)=>t.to(e,{attr:{x,y,width:29,height:29},duration:1.08,ease:"power2.inOut"},9.1+i*.042));
+t.to("#labels,#good",{opacity:1,duration:.42},10.4);
+change("#foot1","#foot2",10.6);
+t.to(".score",{autoAlpha:1,duration:.4,stagger:{each:.4,grid:[3,2],axis:"y"}},11.1);
 change("#head3","#head4",19.2);
 t.to("#labels,#boxes,#good,#scores",{opacity:0,duration:.25},19.2);
 t.to("#recap",{opacity:1,duration:.46},19.48);
