@@ -85,6 +85,21 @@ The labels `[0, 1, 0]` are the column numbers for **Cat, Dog, Cat**. The first c
 
 The next time you see cross-entropy, picture the three photos. **Find the probability on the real answer, turn it into a penalty, then average.**
 
+
+## Optional: Same shape, wrong loss
+
+A word tagger gives each token two scores, one for each class. The token labels are **0 and 1**. The raw logits below are shaped `[B, T, C]`: one sequence, two tokens, two classes.
+
+```forgetcode
+{"type": "diagram", "kind": "ce-token-axis", "caption": "The chosen scores are 4 and 1 in both cases. What changes is which score each one competes against."}
+```
+
+**The shape check passes because both axes have length 2.** For a rank-3 input with integer labels, PyTorch reads the class scores from axis 1. Pass `[B, T, C]` directly and the two tokens compete against each other. Move the class axis to position 1 so the **class scores for each token** compete instead.
+
+```forgetcode
+{"type": "code", "language": "python", "title": "PyTorch · keep the class axis straight", "text": "import torch\nimport torch.nn.functional as F\n\nlogits = torch.tensor([[[4., 0.], [3., 1.]]])  # [B, T, C]\nlabels = torch.tensor([[0, 1]])                # [B, T]\n\nwrong = F.cross_entropy(logits, labels)        # 0.313262\nright = F.cross_entropy(logits.transpose(1, 2), labels)  # 1.072539\nflat = F.cross_entropy(logits.reshape(-1, 2), labels.reshape(-1))\ntorch.testing.assert_close(right, flat)\nprint(f\"{wrong.item():.6f}, {right.item():.6f}\")", "caption": "Transposing to [B, C, T] and treating each token as a separate row give the same result."}
+```
+
 ```forgetcode
 {"type":"references","items":[{"title":"CrossEntropyLoss · PyTorch inputs, hard labels and soft targets","url":"https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"}]}
 ```

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="282" viewBox="0 0 360 282">
+<style>
+text{font-family:system-ui,sans-serif;fill:#203644}
+.title{font-size:16px;font-weight:700}.small{font-size:13px}.value{font-weight:700;font-size:22px}.loss{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
+<text class="title" x="0" y="20">Correct · across each token row</text>
+<text class="small" x="113" y="47" text-anchor="middle">Class 0</text>
+<text class="small" x="185" y="47" text-anchor="middle">Class 1</text>
+<g fill="#d9eef2" stroke="#79a7b4" stroke-width="1.4">
+  <rect x="77" y="56" width="144" height="31" rx="6"/>
+  <rect x="77" y="93" width="144" height="31" rx="6"/>
+</g>
+<g text-anchor="middle"><text class="value" x="113" y="79">4</text><text class="value" x="185" y="79">0</text>
+<text class="value" x="113" y="116">3</text><text class="value" x="185" y="116">1</text></g>
+<text class="small" x="0" y="77">Token 1</text><text class="small" x="0" y="114">Token 2</text>
+<text class="small" x="254" y="78">Mean loss</text><text class="loss" x="254" y="102">1.072539</text>
+<path d="M0 140H360" stroke="#d8e2e7"/>
+<text class="title" x="0" y="169">Wrong · down each column</text>
+<text class="small" x="113" y="196" text-anchor="middle">Class 0</text>
+<text class="small" x="185" y="196" text-anchor="middle">Class 1</text>
+<g fill="#ffead6" stroke="#bc8e64" stroke-width="1.4">
+  <rect x="81" y="205" width="64" height="68" rx="6"/>
+  <rect x="153" y="205" width="64" height="68" rx="6"/>
+</g>
+<g text-anchor="middle"><text class="value" x="113" y="228">4</text><text class="value" x="185" y="228">0</text>
+<text class="value" x="113" y="265">3</text><text class="value" x="185" y="265">1</text></g>
+<text class="small" x="0" y="226">Token 1</text><text class="small" x="0" y="263">Token 2</text>
+<text class="small" x="254" y="225">Mean loss</text><text class="loss" x="254" y="249">0.313262</text>
+</svg>
