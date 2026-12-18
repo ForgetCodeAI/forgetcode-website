@@ -25,3 +25,18 @@ export function auditLoss(text) {
   });
   return {rows,targets,summaries,ignored:lines.length-rows.length};
 }
+
+export const exampleLosses=Object.freeze([
+  Object.freeze([.2,.2,.2,.2,.2,.2,.2,.2,.9,.9]),
+  Object.freeze([.4,.4,.4,.4,.4,.4,.4,.4,.3,.3]),
+]);
+
+export function rebatchExample(split){
+  if(split!==5&&split!==8)throw Error('Choose the 5 + 5 or 8 + 2 split.');
+  const rows=[[0,split],[split,10]].map(([start,end])=>{
+    const count=end-start;
+    return [count,...exampleLosses.map(losses=>
+      losses.slice(start,end).reduce((sum,loss)=>sum+loss,0)/count)].join(',');
+  });
+  return auditLoss(rows.join('\n'));
+}

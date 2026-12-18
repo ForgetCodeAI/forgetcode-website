@@ -7,6 +7,12 @@
 <meta name="description" content="Compare two checkpoints. Paste batch counts and mean losses to see whether averaging batch means changes which checkpoint wins.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:1rem/1.55 system-ui}main{max-width:48rem;margin:auto;padding:1.25rem 1rem 3rem}a{color:#bac7ff}h1{font-size:clamp(1.85rem,6vw,3rem);line-height:1.1}h2{font-size:1.25rem;margin-top:0}code,textarea{font:1em/1.35 ui-monospace,monospace}button,textarea{color:inherit;font-size:1rem;border:1px solid #8293b2;border-radius:8px;padding:.65rem}button{background:#274363;cursor:pointer;min-height:44px}button[type=submit]{background:#adf4dc;color:#141f20;font-weight:750}:focus-visible{outline:3px solid #adf4dc;outline-offset:3px}textarea{background:#101827;display:block;width:100%;min-height:6rem;margin:.6rem 0}label{font-weight:700}.card{background:#1b2940;border:1px solid #596c88;border-radius:12px;padding:1rem;margin:1rem 0}.sub{color:#c9d5eb}.kicker{font-weight:700;color:#adf4dc}.actions{display:flex;gap:.4rem;flex-wrap:wrap}.meter{background:#101827;border-radius:8px;overflow:hidden;display:flex;height:1.25rem}.large,.small{height:100%}.large{background:#93dbc6}.small{background:#ffa770}.key{font-weight:700}.large-key{color:#adf4dc}.small-key{color:#ffc59b}table{width:100%;border-collapse:collapse;table-layout:fixed}caption{text-align:left;font-weight:750}th,td{border-bottom:1px solid #62738a;padding:.45rem;text-align:left;overflow-wrap:anywhere}.result{font-weight:750}.error{color:#ffc59b}pre{overflow-x:auto;background:#101827;border-radius:8px;padding:.8rem;margin-bottom:.5rem}summary{cursor:pointer;font-weight:750}.pad-row{background:#24334b}.pad-pick{color:#adf4dc}.pad-table{font-size:.9rem}.pad-table th,.pad-table td{padding:.35rem .25rem}.pad-choices summary{padding:.55rem 0}
+/* Keep the ten fixed loss values visible even on narrow phones. */
+.rebatch-choice{margin:1rem 0;padding:0;border:0}.rebatch-choice legend{font-weight:700}
+.rebatch-choice label{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:0 .5rem}
+.rebatch-grid{font-size:.875rem}.rebatch-grid th,.rebatch-grid td{padding:.35rem 0;text-align:center}
+.rebatch-grid th:first-child{width:2rem;text-align:left}
+.rebatch-grid .split{border-inline-start:2px solid #ffc59b}
 </style>
 <main>
 <nav><a href="/learn/cross-entropy/">← Cross-entropy lesson</a></nav>
@@ -20,6 +26,28 @@
 <div class="meter" aria-hidden="true"><div class="large" style="width:50%"></div><div class="small" style="width:50%"></div></div>
 <p>Give every target an equal vote: <strong>94% / 6%</strong></p>
 <div class="meter" aria-hidden="true"><div class="large" style="width:94%"></div><div class="small" style="width:6%"></div></div>
+</section>
+<section class="card" id="rebatch-example" aria-labelledby="rebatch-title">
+<h2 id="rebatch-title">Same predictions, different winner</h2>
+<p>Move the divider. Each number is one example’s loss; lower is better. The losses never change.</p>
+<div id="rebatch-controls" hidden>
+<fieldset class="rebatch-choice">
+<legend>Split the same 10 examples</legend>
+<div class="actions">
+<label><input type="radio" name="rebatch-split" value="5" checked> 5 + 5</label>
+<label><input type="radio" name="rebatch-split" value="8"> 8 + 2</label>
+</div></fieldset>
+<table class="rebatch-grid">
+<caption>Loss per example</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th></tr></thead>
+<tbody><tr id="rebatch-row-a"><th scope="row">A</th></tr><tr id="rebatch-row-b"><th scope="row">B</th></tr></tbody>
+</table>
+<div role="status" aria-atomic="true">
+<p id="rebatch-batches"></p>
+<p id="rebatch-targets"></p>
+<p class="sub" id="rebatch-weight"></p>
+</div></div>
+<noscript><p>With 5 + 5, both methods choose A (0.34 vs. 0.38). With 8 + 2, averaging the two batch means chooses B (0.55 vs. 0.35), but averaging per example still chooses A (0.34 vs. 0.38).</p></noscript>
 </section>
 <form class="card" id="form">
 <label for="rows">Valid targets, checkpoint A mean, checkpoint B mean</label>
@@ -93,10 +121,30 @@ print(F.cross_entropy(p[keep, :2].log(), y[keep]).item())  # 0.8636</code></pre>
 <p class="sub">Numbers stay in your browser. References: <a href="https://discuss.pytorch.org/t/on-running-loss-and-average-loss/107890">PyTorch discussion on average loss</a> · <a href="https://huggingface.co/docs/transformers/grad_accumulation">Transformers guidance on valid target counts</a>.</p>
 </main>
 <script type="module">
-import {auditLoss} from './loss-audit.mjs';
+import {auditLoss,exampleLosses,rebatchExample} from './loss-audit.mjs';
 const by=id=>document.getElementById(id);
 const num=x=>x!==0&&(x<1e-4||x>=1e6)?x.toExponential(4):x.toFixed(4);
 const winner=(a,b)=>Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b))*1e-12?'Tie':a<b?'A':'B';
+const fixedRows=['a','b'].map((model,index)=>exampleLosses[index].map(loss=>{
+  const cell=document.createElement('td');
+  cell.textContent=loss.toFixed(1);
+  by('rebatch-row-'+model).append(cell);
+  return cell;
+}));
+const headings=[...by('rebatch-controls').querySelectorAll('thead th')].slice(1);
+function renderRebatch(split){
+  const {summaries:[a,b]}=rebatchExample(split);
+  for(const row of [headings,...fixedRows])row.forEach((cell,i)=>cell.classList.toggle('split',i===split));
+  by('rebatch-batches').textContent='Equal weight per batch: '+winner(a.mean,b.mean)+' wins (A '+a.mean.toFixed(2)+', B '+b.mean.toFixed(2)+').';
+  by('rebatch-targets').textContent='Equal weight per example: '+winner(a.perTarget,b.perTarget)+' wins (A '+a.perTarget.toFixed(2)+', B '+b.perTarget.toFixed(2)+').';
+  by('rebatch-weight').textContent=split===5?'Both batches have five examples. Half the weight each means every example counts equally.':
+    'Both batches get half the weight. Each of the last two examples counts four times as much as each of the first eight.';
+}
+const splits=[...by('rebatch-controls').querySelectorAll('input[name="rebatch-split"]')];
+for(const input of splits)input.onchange=()=>renderRebatch(Number(input.value));
+renderRebatch(Number(splits.find(input=>input.checked).value));
+by('rebatch-controls').hidden=false;
+
 function render(){
   try{
     const {targets,summaries:[a,b],ignored}=auditLoss(by('rows').value);
