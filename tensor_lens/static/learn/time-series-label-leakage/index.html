@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time-series leakage checker: Why a row gap can fail | Forget Code</title>
+<meta name="description" content="Check if your training labels were available at fit time. Compare a row gap with a timestamp cutoff using a visual example or your own CSV.">
+<link rel="canonical" href="https://forgetcode.com/learn/time-series-label-leakage/">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111a27;color:#f2f6ff;font:1rem/1.55 system-ui}main{max-width:49rem;margin:auto;padding:1.4rem 1rem 3rem}a{color:#bacaff}h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.08;letter-spacing:-.02em}h2{font-size:1.2rem;margin:.2rem 0 .7rem}.kicker,.safe{color:#9cebd2}.late{color:#ffbf9c}.card{background:#1b2a3e;border:1px solid #526783;border-radius:14px;padding:1rem;margin:1.1rem 0}.muted{color:#cad7ec}.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}.strip div{padding:.65rem;background:#112033;border-radius:8px;border-top:3px solid #a3bae8}.strip div:nth-child(2){border-color:#ffbf9c}.strip strong,.strip span,label{display:block}.actions,.fields{display:flex;flex-wrap:wrap;gap:.55rem}.fields label{min-width:0}.fields label:first-child{flex:1 1 15rem}button,textarea,input{min-height:44px;border:1px solid #8397b8;border-radius:8px;color:inherit;background:#112033;font:inherit;padding:.5rem}input,textarea{display:block;width:100%;font-family:ui-monospace,monospace}.fields input[type=number]{width:7rem}button{cursor:pointer;background:#263e59}button[type=submit]{background:#9cebd2;color:#112033;font-weight:800}textarea{margin:.55rem 0}.scroll{overflow:auto;max-height:24rem}table{width:100%;border-collapse:collapse;font-size:.925rem}th,td{padding:.55rem;text-align:left;border-bottom:1px solid #526783;overflow-wrap:anywhere}td:nth-child(2),td:nth-child(3){min-width:8rem}.chart{max-width:100%;width:100%;height:auto;display:block}.chart text{fill:#f2f6ff;font:700 13px system-ui}.chart .axis{stroke:#c4d7fb;stroke-dasharray:4 3}summary{cursor:pointer;font-weight:750}code{overflow-wrap:anywhere}:focus-visible{outline:3px solid #9cebd2;outline-offset:3px}@media(max-width:460px){.strip div{padding:.42rem}.strip{gap:.3rem;font-size:.85rem}main{padding-inline:.7rem}.card{padding:.75rem}}
+</style>
+<main>
+<nav><a href="/">← Forget Code</a></nav>
+<p class="kicker">ML evaluation · interactive checker</p>
+<h1>Did your training labels come from the future?</h1>
+<p>You fit a demand model at 9 AM on Jan 9. One training row asks: “How much will Store A sell over the next two days?” The input is from Jan 7. The sales total isn’t ready until after closing on Jan 9.</p>
+<section class="card" aria-label="When one label becomes available">
+<div class="strip"><div><strong>Jan 7, 9 AM</strong><span>Make the prediction</span></div><div><strong>Jan 9, 9 AM</strong><span>Fit cutoff</span></div><div><strong>Jan 9, 6 PM</strong><span>Label available</span></div></div>
+<p><strong class="late">That row leaks.</strong> A row can be dated before the cutoff even though its answer is not known yet.</p>
+</section>
+<h2>Why skipping five rows doesn’t help here</h2>
+<p>There are three stores per day. Skipping five rows clears Jan 8 and two rows from Jan 7. It leaves one Jan 7 label that isn’t ready at fit time. Try changing the gap from 5 to 6, then compare the one-store example.</p>
+<form id="split" class="card" novalidate>
+<div class="actions"><button type="button" id="panel">Three stores per day</button><button type="button" id="single">One store per day</button></div>
+<p class="fields"><label for="fit">Fit cutoff (UTC)<input id="fit" spellcheck="false" required></label>
+<label for="gap">Row gap<input id="gap" type="number" min="0" max="1000" step="1" required></label></p>
+<label for="csv">Row label, prediction time, label availability</label>
+<p class="muted" id="format">Paste up to 1,000 rows with header <code>row,prediction_at,label_ready_at</code>. Times must be UTC like <code>2026-01-09T09:00:00Z</code>. Use unique, simple row labels without commas. The checker does not send or save them.</p>
+<textarea id="csv" aria-describedby="format" rows="5" maxlength="120000" spellcheck="false"></textarea>
+<button type="submit">Check the split</button>
+</form>
+<section class="card" id="results" aria-label="Split results">
+<p role="alert" id="error" class="late" hidden></p>
+<div id="report">
+<h2 id="verdict" role="status"></h2><p id="count"></p>
+<svg class="chart" id="chart" aria-hidden="true"></svg>
+<p class="muted" id="legend">Each line runs from prediction to label availability. In orange, a kept row reaches the fit cutoff before its label is ready.</p>
+<div class="scroll" tabindex="0" aria-label="Candidate rows, scroll for more">
+<table><thead><tr><th scope="col">Row</th><th scope="col">Predicted (UTC)</th><th scope="col">Label ready (UTC)</th><th scope="col">Row-gap result</th></tr></thead><tbody id="body"></tbody></table>
+</div>
+</div>
+</section>
+<section class="card">
+<h2>The check to use in your own pipeline</h2>
+<p>For a model fit once at the start of validation, keep training rows only if both their prediction time and their label availability are <strong>before the fit cutoff</strong>. Use the time you could actually read the label, including any reporting delay, not just the horizon end. Here, exact equality is treated conservatively as not yet ready.</p>
+<p><code>train = (prediction_at &lt; cutoff) &amp; (label_ready_at &lt; cutoff)</code></p>
+<p>Historical input windows may overlap without revealing the future. This tool checks only label readiness, not whether your features or preprocessing leaked. Check their point-in-time availability and fit transformations on training data separately.</p>
+<p><a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html">Source: scikit-learn’s TimeSeriesSplit gap counts samples</a></p>
+</section>
+<p>Next: <a href="/learn/pytorch-validation-loss-auditor/">Check that validation loss compares checkpoints fairly</a>.</p>
+</main>
+<script type="module" src="./ui.mjs"></script>
+</html>

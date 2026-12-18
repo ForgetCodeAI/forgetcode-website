@@ -33,6 +33,7 @@ const discoverable={
 const staticRoute=id=>'/learn/'+id+'/';
 const shapeRoute='/learn/pytorch-linear-shape-debugger/';
 const lossRoute='/learn/pytorch-validation-loss-auditor/';
+const timeSplitRoute='/learn/time-series-label-leakage/';
 const backpropTitle='Backpropagation: Change One Weight, See the Loss';
 const backpropDescription='Predict how a weight change affects a tiny network, follow the numbers, and verify its gradients in PyTorch.';
 const probabilityTable=`<table class="ce-table"><caption>Model A: read the probability in the true class’s column</caption><thead><tr><th scope="col">Photo</th><th scope="col">Cat</th><th scope="col">Dog</th></tr></thead><tbody><tr><th scope="row">Ginger cat</th><td><strong>80%</strong></td><td>20%</td></tr><tr><th scope="row">Floppy-eared dog</th><td>40%</td><td><strong>60%</strong></td></tr><tr><th scope="row">Striped cat</th><td><strong>40%</strong></td><td>60%</td></tr></tbody></table>`;
@@ -57,7 +58,7 @@ export async function writeLearnPages(out,template,articles){
   const extra=articles.filter(a=>Object.hasOwn(discoverable,a.id)).map(article=>({article,...discoverable[article.id],route:staticRoute(article.id)}));
   const catalogLinks=extra.map(({article,title,route})=>'<p><a data-learn-id="'+article.id+'" href="'+route+'">'+escapeHTML(title)+'</a></p>').join('');
   const entry='<section id="staticDirectory" class="prose" aria-label="Featured lessons"><h1>Read the idea. See the computation.</h1><p>Visual lessons for engineers.</p><p><a data-learn-id="cross-entropy" href="'+learnRoute+'">'+escapeHTML(article.title)+'</a></p><p><a href="'+backpropRoute+'">'+backpropTitle+'</a></p>'+catalogLinks+'</section>';
-  const home=insert(template,'<section id="homePage"',entry.replace('</section>','<p><a href="'+shapeRoute+'">PyTorch shape debugger</a></p><p><a href="'+lossRoute+'">PyTorch validation loss auditor</a></p></section>'));
+  const home=insert(template,'<section id="homePage"',entry.replace('</section>','<p><a href="'+shapeRoute+'">PyTorch shape debugger</a></p><p><a href="'+lossRoute+'">PyTorch validation loss auditor</a></p><p><a href="'+timeSplitRoute+'">Time-series training label checker</a></p></section>'));
   const title='Cross-Entropy Loss: A Visual Guide with PyTorch | Forget Code';
   const description='See why accuracy is not enough, calculate cross-entropy from three illustrated predictions, and verify the result with PyTorch.';
   const metadata='<link rel="canonical" href="'+origin+learnRoute+'"><meta name="description" content="'+description+'"><meta property="og:type" content="article"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+origin+learnRoute+'">';
@@ -90,7 +91,7 @@ export async function writeLearnPages(out,template,articles){
   await mkdir(fibDir,{recursive:true});
   const lossDir=resolve(out,'learn','pytorch-validation-loss-auditor');
   await mkdir(lossDir,{recursive:true});
-  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,lossRoute,...extra.map(({route})=>route)];
+  const allRoutes=['/','/learn/fibonacci-recursion/','/learn/teradata-unpivot/','/learn/teradata-identity/',learnRoute,backpropRoute,logitsRoute,shapeRoute,lossRoute,timeSplitRoute,...extra.map(({route})=>route)];
   await Promise.all([
     ...[['loss-audit.html','index.html'],['loss-audit.mjs','loss-audit.mjs']].map(([source,target])=>
       readFile(new URL('../prototypes/'+source,import.meta.url),'utf8').then(body=>writeFile(resolve(lossDir,target),body))),
