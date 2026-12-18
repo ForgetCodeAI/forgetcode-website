@@ -86,6 +86,7 @@ print(nn.Linear(128, 3)(x.flatten(1)).shape)  # [4, 3]
 print(nn.Linear(16, 3)(x).shape)              # [4, 8, 3]</code></pre>
 </details>
 <p><a id="challenge-case" href="#case=32,16,128,3;4,8,16">Compare both paths in the debugger</a>.</p>
+<p class="muted">Next: <a href="/learn/cross-entropy/#same-shape-wrong-loss">See what happens if the loss reads the token axis as classes</a>.</p>
 <details>
 <summary>Share in WhatsApp or Slack</summary>
 <p>Copy the worked example, then paste it into a chat. It doesn’t include your debugger input or send anything automatically.</p>

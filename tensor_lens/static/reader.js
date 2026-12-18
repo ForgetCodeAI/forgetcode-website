@@ -69,12 +69,13 @@ function ceFigure(kind,caption){
 function diagram(kind,caption){
   if(['ce-photos','ce-tie','ce-pick','ce-cost','ce-compare'].includes(kind))return ceFigure(kind,caption);
   if(kind==='cross-entropy')return entropyDiagram(caption);
+  if(kind==='ce-token-axis')return '<figure class="ce-axis-figure"><img src="/ce-token-axis.svg" width="360" height="282" alt="Same two token rows: 4, 0 and 3, 1. Correct compares 4 with 0 and 3 with 1: mean loss 1.072539. Wrong compares 4 with 3 and 0 with 1: mean loss 0.313262."><figcaption>'+escapeHTML(caption)+'</figcaption></figure>';
   if(kind==='towers')return `<figure class="article-diagram towers-diagram"><div class="tower-path"><span>Image features</span><b>↓</b><strong>Image encoder<br><small>+ projection</small></strong><b>↓</b><span class="embedding">image vector <i>u</i></span></div><div class="tower-path"><span>Text tokens</span><b>↓</b><strong>Text encoder<br><small>+ projection</small></strong><b>↓</b><span class="embedding">text vector <i>v</i></span></div><div class="shared-space">normalize → compare directions → learn from pairs</div><figcaption>${escapeHTML(caption)}</figcaption></figure>`;
   return `<figure class="article-diagram pairs-diagram"><div class="pair-axis">CAPTIONS</div><div class="pair-grid"><span></span>${[0,1,2].map(j=>`<span>text ${j}</span>`).join('')}${[0,1,2].map(i=>`<span>image ${i}</span>${[0,1,2].map(j=>`<b class="${i===j?'positive':''}">${i===j?'match':'·'}</b>`).join('')}`).join('')}</div><figcaption>${escapeHTML(caption)}</figcaption></figure>`;
 }
 function blockHTML(block,index,articleId){
   switch(block.type){
-    case 'heading':return `<h3 id="${articleId}-section-${index}" class="prose">${escapeHTML(block.text)}</h3>`;
+    case 'heading':return `<h3 id="${articleId==='cross-entropy'&&block.text==='Optional: Same shape, wrong loss'?'same-shape-wrong-loss':articleId+'-section-'+index}" class="prose">${escapeHTML(block.text)}</h3>`;
     case 'paragraph':return `<p class="prose">${rich(block.text)}${block.source?` <a class="inline-source" href="${safeURL(block.source.url)}" target="_blank" rel="noopener">${escapeHTML(block.source.title)} ↗</a>`:''}</p>`;
     case 'formula':return `<figure class="formula prose"><div role="math" aria-label="${escapeHTML(block.text)}">${escapeHTML(block.text)}</div><figcaption>${escapeHTML(block.caption)}</figcaption></figure>`;
     case 'diagram':return `<div class="prose">${diagram(block.kind,block.caption)}</div>`;
@@ -179,7 +180,8 @@ function renderHome(){
 }
 function render(){
   const entry=$('staticArticle')?.dataset.articleId;
-  const route=location.hash||(entry?'#article/'+entry:'');
+  const axisLink=entry==='cross-entropy'&&location.hash==='#same-shape-wrong-loss';
+  const route=axisLink?'#article/cross-entropy':location.hash||(entry?'#article/'+entry:'');
   const next=ArticleLibrary.resolve(library,route);
   if(!entry&&location.hash!==next.canonical)history.replaceState(null,'',next.canonical);
   $('readerError').hidden=!next.missing;$('readerError').textContent=next.missing?'That page is not available. Browse the library below.':'';
@@ -202,6 +204,7 @@ function render(){
     document.title=article.title+' · Forget Code';
     $('collectionHeader').innerHTML=`<div class="article-heading article-intro"><h1>${escapeHTML(article.title)}</h1><p class="article-deck">${escapeHTML(article.subtitle)}</p></div>`;
     $('article').innerHTML=`<section class="article-shell" id="standalone-article"><article class="topic-body" aria-label="${escapeHTML(article.title)}"></article></section>`;
+    $('staticArticle')?.querySelector('#same-shape-wrong-loss')?.removeAttribute('id');
     mountArticle($('standalone-article'),article);
   }else{
     document.title=collection.title+' · Forget Code';
@@ -210,7 +213,8 @@ function render(){
     document.querySelectorAll('.topic-accordion').forEach(section=>section.querySelector('summary').onclick=event=>{event.preventDefault();if(section.open){pauseArticle(section);section.open=false;leaveWatchMode();}else openArticle(section.dataset.article,{navigate:true});});
     if(article)openArticle(article.id,{scroll:false});
   }
-  window.scrollTo({top:0});
+  if(axisLink)requestAnimationFrame(()=>$('same-shape-wrong-loss')?.scrollIntoView());
+  else window.scrollTo({top:0});
 }
 $('contentsToggle').onclick=showOverview;
 window.addEventListener('hashchange',()=>{if(library)render();});

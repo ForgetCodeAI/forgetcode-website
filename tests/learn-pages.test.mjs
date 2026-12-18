@@ -133,3 +133,24 @@ test('the validation loss entry point includes keyboard-native re-batching witho
     assert.equal(script,await readFile(new URL('../prototypes/loss-audit.mjs',import.meta.url),'utf8'));
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
+
+test('token/class axis example gives a different loss without changing the 2×2 shape',async()=>{
+  const article=parseArticle(await readFile(new URL('../content/articles/cross-entropy.md',import.meta.url),'utf8'));
+  const svg=await readFile(new URL('../tensor_lens/static/ce-token-axis.svg',import.meta.url),'utf8');
+  const loss=(pairs)=>pairs.reduce((sum,[a,b],i)=>sum+Math.log1p(Math.exp(i===0?b-a:a-b)),0)/2;
+  assert.equal(loss([[4,0],[3,1]]).toFixed(6),'1.072539');
+  assert.equal(loss([[4,3],[0,1]]).toFixed(6),'0.313262');
+  assert.match(svg,/across each token row[\s\S]+1\.072539[\s\S]+down each column[\s\S]+0\.313262/);
+  const code=article.blocks.find(x=>x.type==='code'&&x.title.includes('class axis')).text;
+  assert.match(code,/F\.cross_entropy\(logits, labels\)[\s\S]+logits\.transpose\(1, 2\)[\s\S]+logits\.reshape\(-1, 2\)[\s\S]+torch\.testing\.assert_close\(right, flat\)/);
+  const dir=await mkdtemp(join(tmpdir(),'forgetcode-token-axis-loss-'));
+  try{
+    const reader=await readFile(new URL('../tensor_lens/static/reader.html',import.meta.url),'utf8');
+    await writeLearnPages(dir,reader,[article]);
+    const page=await readFile(join(dir,'learn/cross-entropy/index.html'),'utf8');
+    const guide=await readFile(join(dir,'learn/pytorch-linear-shape-debugger/index.html'),'utf8');
+    assert.match(page,/<h2 id="same-shape-wrong-loss">Optional: Same shape, wrong loss<\/h2>[\s\S]+<img src="\/ce-token-axis\.svg"/);
+    assert.match(guide,/href="\/learn\/cross-entropy\/#same-shape-wrong-loss"/);
+    assert.match(page,/href="\/learn\/pytorch-cross-entropy-logits\//);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});

@@ -42,10 +42,11 @@ const probabilityTable=`<table class="ce-table"><caption>Model A: read the proba
 
 function fallbackBlock(block){
   switch(block.type){
-    case 'heading': return '<h2>'+escapeHTML(block.text)+'</h2>';
+    case 'heading': return '<h2'+(block.text==="Optional: Same shape, wrong loss"?' id="same-shape-wrong-loss"':'')+'>'+escapeHTML(block.text)+'</h2>';
     case 'paragraph': return '<p>'+rich(block.text)+'</p>';
     case 'formula': return '<figure class="formula"><div>'+escapeHTML(block.text)+'</div><figcaption>'+escapeHTML(block.caption)+'</figcaption></figure>';
-    case 'diagram': return block.kind==='ce-pick'?probabilityTable:'';
+    case 'diagram': return block.kind==='ce-pick'?probabilityTable:block.kind==='ce-token-axis'?
+      '<figure class="ce-axis-figure"><img src="/ce-token-axis.svg" width="360" height="282" alt="Same two token rows: 4, 0 and 3, 1. Correct compares 4 with 0 and 3 with 1: mean loss 1.072539. Wrong compares 4 with 3 and 0 with 1: mean loss 0.313262."><figcaption>'+escapeHTML(block.caption)+'</figcaption></figure>':'';
     case 'code': return '<figure class="article-code"><pre tabindex="0"><code>'+escapeHTML(block.text)+'</code></pre><figcaption>'+escapeHTML(block.caption)+'</figcaption></figure>';
     case 'references': return '<ul>'+block.items.map(item=>'<li><a href="'+safeURL(item.url)+'">'+escapeHTML(item.title)+'</a></li>').join('')+'</ul>';
     default: return '';
