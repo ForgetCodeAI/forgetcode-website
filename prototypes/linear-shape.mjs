@@ -1,6 +1,9 @@
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 export function diagnose(error) {
-  const match=String(error).match(/mat1 and mat2 shapes cannot be multiplied\s*\(\s*(\d+)\s*[x×]\s*(\d+)\s+and\s+(\d+)\s*[x×]\s*(\d+)\s*\)/i);
+  const text=String(error);
+  const match=text.match(/mat1 and mat2 shapes cannot be multiplied\s*\(\s*(\d+)\s*[x×]\s*(\d+)\s+and\s+(\d+)\s*[x×]\s*(\d+)\s*\)/i);
+  if(!match&&/^\s*(?:RuntimeError:\s*)?mat1 and mat2 must have the same dtype\b/im.test(text))
+    throw Error('This is a dtype mismatch, not a shape mismatch. Check x.dtype and the failing layer’s weight.dtype; flattening won’t change either.');
   if(!match)throw Error('Paste the PyTorch line with both shapes, e.g. (56x28 and 784x10).');
   const [rows,actual,expected,outputs]=match.slice(1).map(Number);
   if(![rows,actual,expected,outputs].every(positive))throw Error('All dimensions must be positive safe integers.');
