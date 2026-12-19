@@ -60,8 +60,8 @@ button[type=submit]{background:#205b80;color:#fff}
 .word-output span+span{border-left:1px solid #a5c8b8}
 .word-arrow{text-align:center;color:#34566e}
 .word-input strong{display:inline-block;min-width:2.6rem}
-.word-joined{grid-template-columns:minmax(0,1fr) 1.1rem auto}
-.word-joined .word-input{font-size:.76rem}
+.word-joined{grid-template-columns:minmax(0,1fr);justify-items:center;gap:.2rem}
+.word-joined .word-input{justify-self:stretch;display:flex;justify-content:center;gap:.34rem;font-size:.76rem}
 .word-group{display:inline-block;border-bottom:2px solid #5c76aa;white-space:nowrap}
 .word-group:nth-child(2),.word-row:nth-child(2) .word-input{border-bottom-color:#946171}
 .word-group:nth-child(3),.word-row:nth-child(3) .word-input{border-bottom-color:#578273}
@@ -97,7 +97,7 @@ button[type=submit]{background:#205b80;color:#fff}
 <section class="word-path" aria-labelledby="join-words">
 <h3 id="join-words">Join the word rows first</h3>
 <p>Flatten into one row, then apply a 6-input Linear layer once.</p>
-<div class="word-row word-joined"><span class="word-input"><span class="word-group">Dogs <code>1, 0</code></span> <span class="word-group">chase <code>0, 1</code></span> <span class="word-group">balls <code>1, 1</code></span></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output" role="group" aria-label="Two score slots for the whole sentence"><span>Noun</span><span>Verb</span></span></div>
+<div class="word-row word-joined"><span class="word-input"><span class="word-group">Dogs <code>1, 0</code></span> <span class="word-group">chase <code>0, 1</code></span> <span class="word-group">balls <code>1, 1</code></span></span><span class="word-arrow" aria-hidden="true">↓</span><span class="word-output" role="group" aria-label="Two score slots for the whole sentence"><span>Noun</span><span>Verb</span></span></div>
 <p><strong>One decision:</strong> one for the sentence.</p>
 </section>
 </div>
