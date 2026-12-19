@@ -104,6 +104,12 @@ test('the token-axis walkthrough has explanatory social metadata and an image',a
     assert.equal(poster.subarray(8,12).toString(),'WEBP');
     assert.match(html,/<video[^>]*playsinline[^>]*preload="none"[^>]*poster=".\/token-axis.webp"/);
     assert.match(html,/<source src=".\/token-axis.mp4" type="video\/mp4"/);
+    const lesson=html.slice(html.indexOf('id="study-challenge"'),html.indexOf('<form id="form"'));
+    assert.match(lesson,/Dogs chase balls,[\s\S]+Keep the word rows[\s\S]+Join the word rows first/);
+    assert.match(lesson,/nn\.Linear\(2, 2\)\(x\)[\s\S]+nn\.Linear\(6, 2\)\(x\.flatten\(\)\)/);
+    assert.match(lesson,/untrained layers only demonstrate output shapes[\s\S]+<summary>Watch a different example/);
+    assert.match(lesson,/id="challenge-case" href="#case=[^"]+"/);
+    assert.match(lesson,/id="challenge-message"/);
     const tags=html.match(/<meta (?:property|name)="(?:og|twitter):[^>]+>/g).join('\n');
     assert.match(tags,/og:image" content="https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/word-tags-preview\.png"/);
     assert.match(tags,/one prediction per sequence instead of per token/);
