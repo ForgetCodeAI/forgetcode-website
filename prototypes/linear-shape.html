@@ -5,7 +5,7 @@
 <link rel="canonical" href="https://forgetcode.com/learn/pytorch-linear-shape-debugger/">
 <meta name="description" content="Paste a PyTorch matrix shape error. See which dimensions disagree and test whether flattening preserves the output shape you intended.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="PyTorch: When flattening erases the token axis">
+<meta property="og:title" content="PyTorch: One prediction per word or per sentence?">
 <meta property="og:description" content="See why a Linear layer can run but return one prediction per sequence instead of per token.">
 <meta property="og:url" content="https://forgetcode.com/learn/pytorch-linear-shape-debugger/">
 <meta property="og:image" content="https://forgetcode.com/learn/pytorch-linear-shape-debugger/word-tags-preview.png">
@@ -55,7 +55,9 @@ button[type=submit]{background:#205b80;color:#fff}
 .word-row+.word-row{margin-top:.28rem}
 .word-input,.word-output{min-width:0;background:#e7edf7;border:1px solid #c5d3e7;border-radius:7px;padding:.32rem .4rem;font-size:.83rem}
 .word-input code,.word-output code{white-space:nowrap;overflow-wrap:normal}
-.word-output{background:#e7f2ed;border-color:#bfd7cc}
+.word-output{background:#e7f2ed;border-color:#a5c8b8;display:grid;grid-template-columns:1fr 1fr;padding:0}
+.word-output span{padding:.27rem .26rem;text-align:center}
+.word-output span+span{border-left:1px solid #a5c8b8}
 .word-arrow{text-align:center;color:#34566e}
 .word-input strong{display:inline-block;min-width:2.6rem}
 .word-joined{grid-template-columns:minmax(0,1fr) 1.1rem auto}
@@ -72,7 +74,7 @@ button[type=submit]{background:#205b80;color:#fff}
 <nav class="tool-nav" aria-label="Navigation"><a href="/">← Forget Code</a><a href="/learn/tensor-shapes/">Tensor shapes lesson</a></nav>
 <p class="kicker">A PyTorch debugging tool</p>
 <h1>Why won’t these shapes multiply?</h1>
-<p>Paste the error from <code>nn.Linear</code>. See the two numbers that need to match. Then test whether flattening your input would actually fix it.</p>
+<p>Before changing a shape, ask what should get an answer: each word, or the whole sentence?</p>
 <p class="teach-jump"><a href="#study-challenge">Learn with three words</a><a href="#form">Jump to the shape debugger</a></p>
 <section class="card" id="study-challenge" aria-labelledby="challenge-title">
 <h2 id="challenge-title">One label per word, not one for the sentence</h2>
@@ -86,20 +88,20 @@ button[type=submit]{background:#205b80;color:#fff}
 <h3 id="keep-words">Keep the word rows</h3>
 <p>Apply the same 2-input Linear layer to each row.</p>
 <ul class="word-rows" aria-label="Three word rows become three score rows">
-<li class="word-row"><span class="word-input"><strong>Dogs</strong> <code>[1, 0]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output">2 scores for Dogs</span></li>
-<li class="word-row"><span class="word-input"><strong>chase</strong> <code>[0, 1]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output">2 scores for chase</span></li>
-<li class="word-row"><span class="word-input"><strong>balls</strong> <code>[1, 1]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output">2 scores for balls</span></li>
+<li class="word-row"><span class="word-input"><strong>Dogs</strong> <code>[1, 0]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output" role="group" aria-label="Two score slots for Dogs"><span>Noun</span><span>Verb</span></span></li>
+<li class="word-row"><span class="word-input"><strong>chase</strong> <code>[0, 1]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output" role="group" aria-label="Two score slots for chase"><span>Noun</span><span>Verb</span></span></li>
+<li class="word-row"><span class="word-input"><strong>balls</strong> <code>[1, 1]</code></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output" role="group" aria-label="Two score slots for balls"><span>Noun</span><span>Verb</span></span></li>
 </ul>
 <p><strong>Three decisions:</strong> one per word.</p>
 </section>
 <section class="word-path" aria-labelledby="join-words">
 <h3 id="join-words">Join the word rows first</h3>
 <p>Flatten into one row, then apply a 6-input Linear layer once.</p>
-<div class="word-row word-joined"><span class="word-input"><span class="word-group">Dogs <code>1, 0</code></span> <span class="word-group">chase <code>0, 1</code></span> <span class="word-group">balls <code>1, 1</code></span></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output">2 scores total</span></div>
+<div class="word-row word-joined"><span class="word-input"><span class="word-group">Dogs <code>1, 0</code></span> <span class="word-group">chase <code>0, 1</code></span> <span class="word-group">balls <code>1, 1</code></span></span><span class="word-arrow" aria-hidden="true">→</span><span class="word-output" role="group" aria-label="Two score slots for the whole sentence"><span>Noun</span><span>Verb</span></span></div>
 <p><strong>One decision:</strong> one for the sentence.</p>
 </section>
 </div>
-<p class="teach-takeaway"><strong>Flattening kept all six numbers in order.</strong> It joined the three rows. The second layer now scores that one row. Giving it more output classes still gives you more scores for <em>one</em> decision, not a separate decision at each word.</p>
+<p class="teach-takeaway"><strong>Flattening kept all six numbers in order.</strong> It joined the three rows. In this path, the 6-input layer scores that one row. Giving it more output classes still gives you more scores for <em>one</em> decision, not a separate decision at each word.</p>
 <p>In PyTorch, <code>nn.Linear</code> changes the last axis and keeps the others. Below, the input has 3 words × 2 features. The first path gives 3 words × 2 scores; the second gives just 2 scores.</p>
 <details>
 <summary>Show the runnable PyTorch example</summary>
@@ -137,7 +139,9 @@ See the rows and run the code: https://forgetcode.com/learn/pytorch-linear-shape
 <p id="challenge-status" class="muted" role="status"></p>
 </details>
 </section>
-<form id="form" aria-label="PyTorch shape debugger">
+<form id="form" aria-labelledby="debugger-title">
+<h2 id="debugger-title">Check your own PyTorch error</h2>
+<p>Paste an <code>nn.Linear</code> error to see which two dimensions must match and whether flattening keeps the output you need.</p>
 <label for="err">PyTorch error</label>
 <textarea id="err" rows="2" spellcheck="false" maxlength="3000" required>RuntimeError: mat1 and mat2 shapes cannot be multiplied (56x28 and 784x10)</textarea>
 <label for="shape">Input shape before the linear layer <span class="muted">(optional)</span></label>

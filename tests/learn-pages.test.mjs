@@ -109,6 +109,8 @@ test('the token-axis walkthrough has explanatory social metadata and an image',a
     assert.match(lesson,/nn\.Linear\(2, 2\)\(x\)[\s\S]+nn\.Linear\(6, 2\)\(x\.flatten\(\)\)/);
     assert.match(lesson,/untrained layers only demonstrate output shapes[\s\S]+<summary>Watch a different example/);
     assert.match(lesson,/id="challenge-case" href="#case=[^"]+"/);
+    assert.equal((lesson.match(/class="word-output" role="group"/g)||[]).length,4);
+    assert.match(lesson,/Two score slots for the whole sentence[^>]*><span>Noun<\/span><span>Verb<\/span>/);
     assert.match(lesson,/id="challenge-message"/);
     const tags=html.match(/<meta (?:property|name)="(?:og|twitter):[^>]+>/g).join('\n');
     assert.match(tags,/og:image" content="https:\/\/forgetcode\.com\/learn\/pytorch-linear-shape-debugger\/word-tags-preview\.png"/);
